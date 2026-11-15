@@ -1,9 +1,11 @@
 const resultsEl = document.getElementById('results');
 const searchEl = document.getElementById('search');
 
+const PHOTO_BASE = SB_URL + '/storage/v1/object/public/listing-photos/';
+
 async function loadListings(query) {
   let request = sb.from('listings')
-    .select('id, title, price_ghs, stock, profiles(name)')
+    .select('id, title, price_ghs, stock, photo_url, profiles(name)')
     .order('created_at', { ascending: false });
 
   if (query) request = request.ilike('title', '%' + query + '%');
@@ -17,6 +19,14 @@ async function loadListings(query) {
   for (const item of data) {
     const card = document.createElement('div');
     card.className = 'card';
+
+    if (item.photo_url && item.photo_url.startsWith(PHOTO_BASE)) {
+      const photo = document.createElement('img');
+      photo.src = item.photo_url;
+      photo.alt = item.title;
+      photo.loading = 'lazy';
+      card.append(photo);
+    }
 
     const title = document.createElement('div');
     title.textContent = item.title;
@@ -52,6 +62,14 @@ async function showUserBar() {
 
   const who = document.createElement('span');
   who.textContent = (profile ? profile.name + ' (' + profile.role + ')' : data.session.user.email) + ' · ';
+  bar.append(who);
+
+  if (profile && profile.role === 'seller') {
+    const sell = document.createElement('a');
+    sell.href = 'sell.html';
+    sell.textContent = 'Sell an item';
+    bar.append(sell, ' · ');
+  }
 
   const out = document.createElement('a');
   out.href = '#';
@@ -61,8 +79,7 @@ async function showUserBar() {
     await sb.auth.signOut();
     showUserBar();
   });
-
-  bar.append(who, out);
+  bar.append(out);
 }
 
 searchEl.addEventListener('input', () => loadListings(searchEl.value.trim()));
