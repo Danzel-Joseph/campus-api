@@ -34,5 +34,37 @@ async function loadListings(query) {
   }
 }
 
+async function showUserBar() {
+  const bar = document.getElementById('user-bar');
+  const { data } = await sb.auth.getSession();
+  bar.textContent = '';
+
+  if (!data.session) {
+    const link = document.createElement('a');
+    link.href = 'login.html';
+    link.textContent = 'Log in or sign up';
+    bar.append(link);
+    return;
+  }
+
+  const { data: profile } = await sb.from('profiles')
+    .select('name, role').eq('id', data.session.user.id).single();
+
+  const who = document.createElement('span');
+  who.textContent = (profile ? profile.name + ' (' + profile.role + ')' : data.session.user.email) + ' · ';
+
+  const out = document.createElement('a');
+  out.href = '#';
+  out.textContent = 'Log out';
+  out.addEventListener('click', async (e) => {
+    e.preventDefault();
+    await sb.auth.signOut();
+    showUserBar();
+  });
+
+  bar.append(who, out);
+}
+
 searchEl.addEventListener('input', () => loadListings(searchEl.value.trim()));
 loadListings('');
+showUserBar();

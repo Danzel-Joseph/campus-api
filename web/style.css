@@ -3,3 +3,7 @@ input { width: 100%; padding: 10px; font-size: 16px; box-sizing: border-box; }
 .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-top: 12px; }
 .price { font-weight: bold; }
 .muted { color: #666; font-size: 14px; }
+
+input { margin-top: 8px; }
+select, button { width: 100%; padding: 10px; font-size: 16px; box-sizing: border-box; margin-top: 8px; }
+.error { color: #b00020; }
