@@ -3,9 +3,73 @@ const searchEl = document.getElementById('search');
 
 const PHOTO_BASE = SB_URL + '/storage/v1/object/public/listing-photos/';
 
+let sessionUser = null;
+let sessionProfile = null;
+
+function showOrderMessage(el, text, isError) {
+  el.textContent = text;
+  el.className = isError ? 'error order-message' : 'muted order-message';
+}
+
+function orderControls(item) {
+  const wrap = document.createElement('div');
+  wrap.className = 'order-controls';
+
+  const qty = document.createElement('input');
+  qty.type = 'number';
+  qty.min = '1';
+  qty.max = String(item.stock);
+  qty.step = '1';
+  qty.value = '1';
+  qty.setAttribute('aria-label', 'Quantity for ' + item.title);
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = 'Order';
+
+  const status = document.createElement('p');
+  status.className = 'muted order-message';
+
+  btn.addEventListener('click', async () => {
+    const quantity = Number(qty.value);
+
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > item.stock) {
+      showOrderMessage(status, 'Choose a quantity between 1 and ' + item.stock + '.', true);
+      return;
+    }
+
+    btn.disabled = true;
+    showOrderMessage(status, 'Placing order...', false);
+
+    const { error } = await sb.from('orders').insert({
+      buyer_id: sessionUser.id,
+      listing_id: item.id,
+      quantity
+    });
+
+    btn.disabled = false;
+
+    if (error) {
+      if (/not enough stock/i.test(error.message)) {
+        showOrderMessage(status, 'Sorry, only ' + item.stock + ' left. Reduce the quantity.', true);
+      } else {
+        showOrderMessage(status, 'Could not place order: ' + error.message, true);
+      }
+      return;
+    }
+
+    qty.value = '1';
+    showOrderMessage(status, 'Order placed! Track it in My orders.', false);
+  });
+
+  wrap.append(qty, btn, status);
+  return wrap;
+}
+
 async function loadListings(query) {
   let request = sb.from('listings')
     .select('id, title, price_ghs, stock, photo_url, profiles(name)')
+    .eq('is_active', true)
     .order('created_at', { ascending: false });
 
   if (query) request = request.ilike('title', '%' + query + '%');
@@ -13,7 +77,7 @@ async function loadListings(query) {
   const { data, error } = await request;
   resultsEl.textContent = '';
 
-  if (error) { resultsEl.textContent = 'Could not load items.'; return; }
+  if (error || !data) { resultsEl.textContent = 'Could not load items.'; return; }
   if (data.length === 0) { resultsEl.textContent = 'No items found.'; return; }
 
   for (const item of data) {
@@ -37,51 +101,36 @@ async function loadListings(query) {
 
     const info = document.createElement('div');
     info.className = 'muted';
-    info.textContent = 'Seller: ' + item.profiles.name + ' · ' + item.stock + ' left';
+    const seller = item.profiles ? item.profiles.name : 'Unknown seller';
+    info.textContent = 'Seller: ' + seller + ' · ' + (item.stock ?? 0) + ' left';
 
     card.append(title, price, info);
+
+    if (sessionProfile && sessionProfile.role === 'buyer' && item.stock > 0) {
+      card.append(orderControls(item));
+    } else if (!sessionProfile && item.stock > 0) {
+      const hint = document.createElement('p');
+      hint.className = 'muted';
+      const link = document.createElement('a');
+      link.href = 'login.html';
+      link.textContent = 'Log in';
+      hint.append(link, ' to order this item.');
+      card.append(hint);
+    }
+
     resultsEl.append(card);
   }
 }
 
-async function showUserBar() {
-  const bar = document.getElementById('user-bar');
-  const { data } = await sb.auth.getSession();
-  bar.textContent = '';
-
-  if (!data.session) {
-    const link = document.createElement('a');
-    link.href = 'login.html';
-    link.textContent = 'Log in or sign up';
-    bar.append(link);
-    return;
-  }
-
-  const { data: profile } = await sb.from('profiles')
-    .select('name, role').eq('id', data.session.user.id).single();
-
-  const who = document.createElement('span');
-  who.textContent = (profile ? profile.name + ' (' + profile.role + ')' : data.session.user.email) + ' · ';
-  bar.append(who);
-
-  if (profile && profile.role === 'seller') {
-    const sell = document.createElement('a');
-    sell.href = 'sell.html';
-    sell.textContent = 'Sell an item';
-    bar.append(sell, ' · ');
-  }
-
-  const out = document.createElement('a');
-  out.href = '#';
-  out.textContent = 'Log out';
-  out.addEventListener('click', async (e) => {
-    e.preventDefault();
-    await sb.auth.signOut();
-    showUserBar();
-  });
-  bar.append(out);
+async function init() {
+  const session = window.marketSession
+    ? await window.marketSession
+    : { user: null, profile: null };
+  sessionUser = session.user;
+  sessionProfile = session.profile;
+  await loadListings(searchEl.value.trim());
 }
 
 searchEl.addEventListener('input', () => loadListings(searchEl.value.trim()));
-loadListings('');
-showUserBar();
+
+init();

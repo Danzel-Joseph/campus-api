@@ -7,8 +7,9 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <header id="site-header" class="site-header"></header>
+
   <h1>Sell an item</h1>
-  <p><a href="index.html">← Back to market</a> · <a href="my-listings.html">My items</a></p>
   <form id="sell-form" hidden>
     <input id="title" placeholder="Item name (e.g. Jollof and chicken)" required maxlength="80" autocomplete="off">
     <input id="price" type="number" placeholder="Price in GHS" min="0.01" step="0.01" required>
@@ -22,6 +23,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase.js"></script>
+  <script src="header.js"></script>
   <script src="sell.js"></script>
 </body>
 </html>

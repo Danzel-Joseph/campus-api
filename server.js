@@ -3,9 +3,11 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const express = require('express');
 const sql = require('mssql');
+const path = require('path');
 
 const app = express();
 app.use(express.json());
+app.use(express.static(path.join(__dirname, 'web')));
 
 const config = {
   user: process.env.DB_USER,
@@ -61,24 +63,32 @@ app.get('/listings', async (req, res) => {
 app.post('/listings', requireAuth, requireRole('seller'), async (req, res) => {
   try {
     const { title, price_ghs, stock } = req.body;
+    const price = Number(price_ghs);
+    const quantity = stock == null ? 1 : Number(stock);
 
-    if (!title || price_ghs == null) {
-      return res.status(400).json({ error: 'title and price_ghs are required' });
+    if (!title || typeof title !== 'string' || !title.trim()) {
+      return res.status(400).json({ error: 'title is required' });
+    }
+    if (!Number.isFinite(price) || price < 0) {
+      return res.status(400).json({ error: 'price_ghs must be a number of 0 or more' });
+    }
+    if (!Number.isInteger(quantity) || quantity < 0) {
+      return res.status(400).json({ error: 'stock must be a whole number of 0 or more' });
     }
 
     const pool = await sql.connect(config);
     const result = await pool.request()
       .input('seller_id', sql.Int, req.user.id)
-      .input('title', sql.VarChar(150), title)
-      .input('price_ghs', sql.Decimal(10, 2), price_ghs)
-      .input('stock', sql.Int, stock ?? 1)
+      .input('title', sql.VarChar(150), title.trim())
+      .input('price_ghs', sql.Decimal(10, 2), price)
+      .input('stock', sql.Int, quantity)
       .query(`
         INSERT INTO listings (seller_id, title, price_ghs, stock)
         OUTPUT INSERTED.id
         VALUES (@seller_id, @title, @price_ghs, @stock)
       `);
 
-    res.status(201).json({ id: result.recordset[0].id, title });
+    res.status(201).json({ id: result.recordset[0].id, title: title.trim() });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Database error' });
@@ -161,4 +171,5 @@ app.post('/login', async (req, res) => {
 
 
 
-app.listen(3000, () => console.log('API running on http://localhost:3000'));
+const port = Number(process.env.PORT) || 3000;
+app.listen(port, () => console.log(`API running on http://localhost:${port}`));

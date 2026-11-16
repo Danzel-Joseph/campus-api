@@ -11,6 +11,7 @@ create table public.listings (
   title text not null,
   price_ghs numeric(10,2) not null check (price_ghs >= 0),
   stock integer not null default 1 check (stock >= 0),
+  photo_url text,
   created_at timestamptz not null default now()
 );
 

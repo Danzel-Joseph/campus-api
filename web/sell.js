@@ -40,6 +40,8 @@ sellForm.addEventListener('submit', async (e) => {
   const file = document.getElementById('photo').files[0];
 
   if (!title) { say('Please enter the item name.', true); return; }
+  if (!Number.isFinite(price) || price <= 0) { say('Enter a price above 0.', true); return; }
+  if (!Number.isInteger(stock) || stock < 1) { say('Enter a stock of 1 or more.', true); return; }
 
   if (file) {
     if (!PHOTO_TYPES[file.type]) { say('Photo must be a JPG, PNG or WebP image.', true); return; }

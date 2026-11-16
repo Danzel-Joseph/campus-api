@@ -38,16 +38,17 @@ function buildCard(item) {
 
   const outBtn = document.createElement('button');
   outBtn.textContent = 'Mark out of stock';
+  outBtn.className = 'secondary';
 
   const delBtn = document.createElement('button');
-  delBtn.textContent = 'Delete item';
+  delBtn.textContent = 'Remove item';
   delBtn.className = 'danger';
 
   saveBtn.addEventListener('click', async () => {
     const price = Number(priceField.input.value);
     const stock = parseInt(stockField.input.value, 10);
 
-    if (!(price > 0) || !Number.isInteger(stock) || stock < 0) {
+    if (!Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0) {
       say('Enter a price above 0 and a stock of 0 or more.', true);
       return;
     }
@@ -58,7 +59,7 @@ function buildCard(item) {
       .select();
 
     if (error) { say('Could not save: ' + error.message, true); return; }
-    if (data.length === 0) { say('Nothing was saved. You may not own this item.', true); return; }
+    if (!data || data.length === 0) { say('Nothing was saved. You may not own this item.', true); return; }
     say('Saved "' + item.title + '".', false);
   });
 
@@ -68,16 +69,16 @@ function buildCard(item) {
   });
 
   delBtn.addEventListener('click', async () => {
-    if (!confirm('Delete "' + item.title + '"? This cannot be undone.')) return;
+    if (!confirm('Remove "' + item.title + '" from the market? Past orders keep their record.')) return;
 
     const { data, error } = await sb.from('listings')
-      .delete()
+      .update({ is_active: false, stock: 0 })
       .eq('id', item.id)
       .select();
 
-    if (error) { say('Could not delete: ' + error.message, true); return; }
-    if (data.length === 0) { say('Nothing was deleted. You may not own this item.', true); return; }
-    say('Deleted "' + item.title + '".', false);
+    if (error) { say('Could not remove: ' + error.message, true); return; }
+    if (!data || data.length === 0) { say('Nothing was removed. You may not own this item.', true); return; }
+    say('Removed "' + item.title + '" from the market.', false);
     loadMine();
   });
 
@@ -89,10 +90,11 @@ async function loadMine() {
   const { data, error } = await sb.from('listings')
     .select('id, title, price_ghs, stock')
     .eq('seller_id', myId)
+    .eq('is_active', true)
     .order('created_at', { ascending: false });
 
   listEl.textContent = '';
-  if (error) { say('Could not load your items.', true); return; }
+  if (error || !data) { say('Could not load your items.', true); return; }
   if (data.length === 0) { listEl.textContent = 'You have not posted anything yet.'; return; }
 
   for (const item of data) listEl.append(buildCard(item));
@@ -118,4 +120,4 @@ async function init() {
   loadMine();
 }
 
-init();
+init();s
