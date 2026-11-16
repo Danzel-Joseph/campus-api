@@ -39,6 +39,7 @@
       addNavLink('my-listings.html', 'My items');
       addNavLink('seller-orders.html', 'Orders');
     }
+    if (role === 'rider') addNavLink('rider.html', 'Deliveries');
     if (!user) addNavLink('login.html', 'Log in');
 
     userBar.textContent = '';
