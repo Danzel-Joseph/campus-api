@@ -15,6 +15,14 @@ function orderControls(item) {
   const wrap = document.createElement('div');
   wrap.className = 'order-controls';
 
+  const address = document.createElement('input');
+  address.type = 'text';
+  address.className = 'order-address';
+  address.placeholder = 'Delivery location (hall, room number or landmark)';
+  address.maxLength = 200;
+  address.autocomplete = 'off';
+  address.setAttribute('aria-label', 'Delivery location for ' + item.title);
+
   const qty = document.createElement('input');
   qty.type = 'number';
   qty.min = '1';
@@ -32,6 +40,12 @@ function orderControls(item) {
 
   btn.addEventListener('click', async () => {
     const quantity = Number(qty.value);
+    const place = address.value.trim();
+
+    if (place.length < 3) {
+      showOrderMessage(status, 'Please enter where we should deliver (at least 3 characters).', true);
+      return;
+    }
 
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > item.stock) {
       showOrderMessage(status, 'Choose a quantity between 1 and ' + item.stock + '.', true);
@@ -44,7 +58,8 @@ function orderControls(item) {
     const { error } = await sb.from('orders').insert({
       buyer_id: sessionUser.id,
       listing_id: item.id,
-      quantity
+      quantity,
+      delivery_address: place
     });
 
     btn.disabled = false;
@@ -62,7 +77,7 @@ function orderControls(item) {
     showOrderMessage(status, 'Order placed! Track it in My orders.', false);
   });
 
-  wrap.append(qty, btn, status);
+  wrap.append(address, qty, btn, status);
   return wrap;
 }
 

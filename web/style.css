@@ -403,6 +403,12 @@ form button {
   text-align: center;
 }
 
+.order-controls .order-address {
+  flex: 1 1 100%;
+  width: 100%;
+  text-align: left;
+}
+
 .order-controls button {
   width: auto;
   margin-top: 0;
@@ -445,6 +451,16 @@ form button {
 .status-rejected {
   color: var(--status-rejected-fg);
   background: var(--status-rejected-bg);
+}
+
+.status-picked_up {
+  color: var(--color-buyer-fg);
+  background: var(--color-buyer-bg);
+}
+
+.status-delivered {
+  color: #fff;
+  background: var(--status-accepted-fg);
 }
 
 .order-actions {

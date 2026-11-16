@@ -75,7 +75,7 @@ function buildCard(order) {
 
   const status = document.createElement('span');
   status.className = 'status status-' + order.status;
-  status.textContent = order.status;
+  status.textContent = order.status.replace('_', ' ');
 
   card.append(title, details, totalEl, status);
 
@@ -116,11 +116,12 @@ async function loadOrders(userId) {
   }
 
   const { data, error } = await sb.from('orders')
-    .select('id, quantity, unit_price_ghs, status, created_at, listings(title), profiles(name)')
+    .select('id, quantity, unit_price_ghs, status, created_at, listings(title), profiles!orders_buyer_id_fkey(name)')
     .in('listing_id', mine.map((listing) => listing.id))
     .order('created_at', { ascending: false });
 
-  if (error || !data) { say('Could not load incoming orders.', true); return; }
+  if (error) { say('Could not load incoming orders: ' + error.message, true); return; }
+  if (!data) { say('Could not load incoming orders.', true); return; }
   if (data.length === 0) {
     ordersEl.textContent = 'No incoming orders yet.';
     return;
