@@ -2,13 +2,86 @@ const resultsEl = document.getElementById('results');
 const searchEl = document.getElementById('search');
 
 const PHOTO_BASE = SB_URL + '/storage/v1/object/public/listing-photos/';
+const CATEGORIES = ['Food', 'Drinks', 'Books', 'Electronics', 'Fashion', 'Services', 'Other'];
 
 let sessionUser = null;
 let sessionProfile = null;
+let countEl = null;
+let latestRequest = 0;
+
+const filters = { category: 'All', maxPrice: null, sort: 'newest' };
 
 function showOrderMessage(el, text, isError) {
   el.textContent = text;
   el.className = isError ? 'error order-message' : 'muted order-message';
+}
+
+function buildFilters() {
+  const bar = document.createElement('div');
+  bar.className = 'filters';
+
+  const chips = document.createElement('div');
+  chips.className = 'chips';
+  for (const name of ['All', ...CATEGORIES]) {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.textContent = name;
+    chip.setAttribute('aria-pressed', String(name === filters.category));
+    chip.addEventListener('click', () => {
+      filters.category = name;
+      for (const other of chips.children) {
+        other.setAttribute('aria-pressed', String(other.textContent === name));
+      }
+      loadListings();
+    });
+    chips.append(chip);
+  }
+
+  const row = document.createElement('div');
+  row.className = 'filter-row';
+
+  const priceLabel = document.createElement('label');
+  priceLabel.textContent = 'Max price (GHS)';
+  const priceInput = document.createElement('input');
+  priceInput.type = 'number';
+  priceInput.min = '0';
+  priceInput.step = '1';
+  priceInput.placeholder = 'Any';
+  priceInput.addEventListener('input', () => {
+    const value = Number(priceInput.value);
+    filters.maxPrice = priceInput.value !== '' && Number.isFinite(value) && value >= 0 ? value : null;
+    loadListings();
+  });
+  priceLabel.append(priceInput);
+
+  const sortLabel = document.createElement('label');
+  sortLabel.textContent = 'Sort by';
+  const sortSelect = document.createElement('select');
+  const sortOptions = [
+    ['newest', 'Newest'],
+    ['price_asc', 'Price: low to high'],
+    ['price_desc', 'Price: high to low']
+  ];
+  for (const [value, text] of sortOptions) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = text;
+    sortSelect.append(option);
+  }
+  sortSelect.addEventListener('change', () => {
+    filters.sort = sortSelect.value;
+    loadListings();
+  });
+  sortLabel.append(sortSelect);
+
+  row.append(priceLabel, sortLabel);
+
+  countEl = document.createElement('p');
+  countEl.className = 'muted result-count';
+
+  bar.append(chips, row, countEl);
+  return bar;
 }
 
 function orderControls(item) {
@@ -34,6 +107,10 @@ function orderControls(item) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.textContent = 'Order';
+
+  const payNote = document.createElement('p');
+  payNote.className = 'muted order-message';
+  payNote.textContent = 'Pay on delivery: cash or Mobile Money when your item arrives.';
 
   const status = document.createElement('p');
   status.className = 'muted order-message';
@@ -77,22 +154,42 @@ function orderControls(item) {
     showOrderMessage(status, 'Order placed! Track it in My orders.', false);
   });
 
-  wrap.append(address, qty, btn, status);
+  wrap.append(address, qty, btn, payNote, status);
   return wrap;
 }
 
-async function loadListings(query) {
+async function loadListings() {
+  const myRequest = ++latestRequest;
+  const query = searchEl.value.trim();
+
   let request = sb.from('listings')
-    .select('id, title, price_ghs, stock, photo_url, profiles(name)')
-    .eq('is_active', true)
-    .order('created_at', { ascending: false });
+    .select('id, title, price_ghs, stock, photo_url, category, profiles(name)')
+    .eq('is_active', true);
 
   if (query) request = request.ilike('title', '%' + query + '%');
+  if (filters.category !== 'All') request = request.eq('category', filters.category);
+  if (filters.maxPrice !== null) request = request.lte('price_ghs', filters.maxPrice);
+
+  if (filters.sort === 'price_asc') {
+    request = request.order('price_ghs', { ascending: true });
+  } else if (filters.sort === 'price_desc') {
+    request = request.order('price_ghs', { ascending: false });
+  } else {
+    request = request.order('created_at', { ascending: false });
+  }
 
   const { data, error } = await request;
+  if (myRequest !== latestRequest) return;
+
   resultsEl.textContent = '';
 
-  if (error || !data) { resultsEl.textContent = 'Could not load items.'; return; }
+  if (error || !data) {
+    countEl.textContent = '';
+    resultsEl.textContent = 'Could not load items.';
+    return;
+  }
+
+  countEl.textContent = data.length + (data.length === 1 ? ' item' : ' items');
   if (data.length === 0) { resultsEl.textContent = 'No items found.'; return; }
 
   for (const item of data) {
@@ -105,6 +202,13 @@ async function loadListings(query) {
       photo.alt = item.title;
       photo.loading = 'lazy';
       card.append(photo);
+    }
+
+    if (item.category) {
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = item.category;
+      card.append(tag);
     }
 
     const title = document.createElement('div');
@@ -143,9 +247,11 @@ async function init() {
     : { user: null, profile: null };
   sessionUser = session.user;
   sessionProfile = session.profile;
-  await loadListings(searchEl.value.trim());
+
+  resultsEl.parentNode.insertBefore(buildFilters(), resultsEl);
+  await loadListings();
 }
 
-searchEl.addEventListener('input', () => loadListings(searchEl.value.trim()));
+searchEl.addEventListener('input', loadListings);
 
 init();
