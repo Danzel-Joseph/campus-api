@@ -804,3 +804,70 @@ body.market-wide { max-width: 1100px; }
   .skeleton-photo, .skeleton-line { animation: none; }
 }
 
+/* ---------- Pending badge and bottom navigation (phones) ---------- */
+
+.role-pending {
+  background: var(--color-rider-bg);
+  color: var(--color-rider-fg);
+}
+
+.bottom-nav { display: none; }
+
+@media (max-width: 700px) {
+  .site-nav { display: none; }
+
+  body.has-bottom-nav {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+
+  .bottom-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 60;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    gap: 2px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid var(--color-border);
+    box-shadow: 0 -4px 18px rgba(20, 33, 28, 0.06);
+    backdrop-filter: blur(12px);
+  }
+
+  .bottom-nav a {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 6px 4px;
+    color: var(--color-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: var(--radius-md);
+  }
+
+  .bottom-nav a span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bottom-nav a:hover {
+    color: var(--color-primary-ink);
+    background: var(--color-primary-soft);
+  }
+
+  .bottom-nav a[aria-current="page"] {
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+  }
+}

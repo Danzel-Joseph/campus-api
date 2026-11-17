@@ -20,27 +20,78 @@
   const nav = header.querySelector('.site-nav');
   const userBar = header.querySelector('#user-bar');
 
-  function addNavLink(href, text) {
+  const bottomNav = document.createElement('nav');
+  bottomNav.className = 'bottom-nav';
+  bottomNav.setAttribute('aria-label', 'Quick navigation');
+  document.body.append(bottomNav);
+  document.body.classList.add('has-bottom-nav');
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const ICONS = {
+    market: ['M3 9l1.5-5h15L21 9', 'M4 9v11h16V9', 'M9 20v-6h6v6'],
+    orders: ['M6 3h12v18l-3-2-3 2-3-2-3 2z', 'M9 8h6', 'M9 12h6'],
+    sell: ['M12 5v14', 'M5 12h14'],
+    items: ['M3 7l9-4 9 4-9 4z', 'M3 7v10l9 4 9-4V7', 'M12 11v10'],
+    inbox: ['M3 13l3-8h12l3 8', 'M3 13v6h18v-6', 'M3 13h5l1 3h6l1-3h5'],
+    delivery: ['M3 7h11v9H3z', 'M14 10h4l3 3v3h-7', 'M7 19h2', 'M16 19h2'],
+    login: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8', 'M4 21c0-4 4-6 8-6s8 2 8 6'],
+    clock: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18', 'M12 7v5l3 2']
+  };
+
+  function icon(name) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '22');
+    svg.setAttribute('height', '22');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.8');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const d of ICONS[name] || []) {
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('d', d);
+      svg.append(path);
+    }
+    return svg;
+  }
+
+  function addNavLink(href, text, iconName, shortText) {
     const link = document.createElement('a');
     link.href = href;
     link.textContent = text;
     if (href === currentPage) link.setAttribute('aria-current', 'page');
     nav.append(link);
+
+    const tab = document.createElement('a');
+    tab.href = href;
+    if (href === currentPage) tab.setAttribute('aria-current', 'page');
+    const label = document.createElement('span');
+    label.textContent = shortText || text;
+    tab.append(icon(iconName), label);
+    bottomNav.append(tab);
   }
 
   function render(user, profile) {
     const role = profile ? profile.role : null;
+    const pending = profile && profile.role === 'buyer' && profile.requested_role
+      ? profile.requested_role
+      : null;
 
     nav.textContent = '';
-    addNavLink('index.html', 'Market');
-    if (role === 'buyer') addNavLink('my-orders.html', 'My orders');
+    bottomNav.textContent = '';
+
+    addNavLink('index.html', 'Market', 'market');
+    if (role === 'buyer') addNavLink('my-orders.html', 'My orders', 'orders', 'Orders');
+    if (pending) addNavLink('pending.html', 'Approval', 'clock');
     if (role === 'seller') {
-      addNavLink('sell.html', 'Sell an item');
-      addNavLink('my-listings.html', 'My items');
-      addNavLink('seller-orders.html', 'Orders');
+      addNavLink('sell.html', 'Sell an item', 'sell', 'Sell');
+      addNavLink('my-listings.html', 'My items', 'items', 'Items');
+      addNavLink('seller-orders.html', 'Orders', 'inbox');
     }
-    if (role === 'rider') addNavLink('rider.html', 'Deliveries');
-    if (!user) addNavLink('login.html', 'Log in');
+    if (role === 'rider') addNavLink('rider.html', 'Deliveries', 'delivery');
+    if (!user) addNavLink('login.html', 'Log in', 'login');
 
     userBar.textContent = '';
 
@@ -57,7 +108,12 @@
     name.textContent = profile ? profile.name : user.email;
     userBar.append(name);
 
-    if (role) {
+    if (pending) {
+      const badge = document.createElement('span');
+      badge.className = 'role-badge role-pending';
+      badge.textContent = 'Pending ' + pending;
+      userBar.append(badge);
+    } else if (role) {
       const badge = document.createElement('span');
       badge.className = 'role-badge role-' + role;
       badge.textContent = role;
@@ -84,11 +140,19 @@
       user = data && data.session ? data.session.user : null;
 
       if (user) {
-        const { data: profileData } = await sb.from('profiles')
-          .select('name, role')
+        let result = await sb.from('profiles')
+          .select('name, role, requested_role')
           .eq('id', user.id)
           .maybeSingle();
-        profile = profileData || null;
+
+        if (result.error) {
+          result = await sb.from('profiles')
+            .select('name, role')
+            .eq('id', user.id)
+            .maybeSingle();
+        }
+
+        profile = result.data || null;
       }
     } catch (err) {
       console.error('Could not load session.', err);

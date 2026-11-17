@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Waiting for approval - Campus Market</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <h1>Waiting for approval</h1>
+  <p id="message" class="muted">Checking your account...</p>
+
+  <div id="pending-panel" class="card" hidden>
+    <p id="pending-text" class="price"></p>
+    <p class="muted">We check every new seller and rider before they can start. We will approve you as soon as we can. You can already shop as a buyer while you wait.</p>
+    <button id="browse-btn" type="button">Browse the market as a buyer</button>
+    <button id="refresh-btn" type="button" class="secondary">Check again</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script src="header.js"></script>
+  <script src="pending.js"></script>
+</body>
+</html>
