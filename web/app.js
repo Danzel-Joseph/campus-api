@@ -205,9 +205,21 @@ function buildProduct(item) {
   const info = document.createElement('div');
   info.className = 'muted product-meta';
   const seller = item.profiles ? item.profiles.name : 'Unknown seller';
-  info.textContent = seller + ' · ' + (item.stock ?? 0) + ' left';
+  info.textContent = seller;
 
   body.append(title, price, info);
+
+  if (item.stock > 0 && item.stock <= 3) {
+    const low = document.createElement('div');
+    low.className = 'stock-low';
+    low.textContent = 'Only ' + item.stock + ' left';
+    body.append(low);
+  }
+
+  const pod = document.createElement('div');
+  pod.className = 'pod';
+  pod.textContent = 'Pay on delivery';
+  body.append(pod);
 
   if (item.stock <= 0) {
     const soldOut = document.createElement('div');
@@ -243,9 +255,33 @@ function buildProduct(item) {
   return card;
 }
 
+function showSkeleton() {
+  resultsEl.textContent = '';
+  for (let i = 0; i < 6; i++) {
+    const card = document.createElement('div');
+    card.className = 'card product-card';
+
+    const photo = document.createElement('div');
+    photo.className = 'skeleton-photo';
+
+    const body = document.createElement('div');
+    body.className = 'product-body';
+    for (const width of ['90%', '60%', '40%']) {
+      const line = document.createElement('div');
+      line.className = 'skeleton-line';
+      line.style.width = width;
+      body.append(line);
+    }
+
+    card.append(photo, body);
+    resultsEl.append(card);
+  }
+}
+
 async function loadListings() {
   const myRequest = ++latestRequest;
   const query = searchEl.value.trim();
+  showSkeleton();
 
   let request = sb.from('listings')
     .select('id, title, price_ghs, stock, photo_url, category, profiles(name)')
@@ -275,7 +311,33 @@ async function loadListings() {
   }
 
   countEl.textContent = data.length + (data.length === 1 ? ' item' : ' items');
-  if (data.length === 0) { resultsEl.textContent = 'No items found.'; return; }
+
+  if (data.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+
+    const message = document.createElement('p');
+    message.textContent = 'No items match your search.';
+
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'secondary';
+    reset.textContent = 'Clear search and filters';
+    reset.addEventListener('click', () => {
+      searchEl.value = '';
+      filters.category = 'All';
+      filters.maxPrice = null;
+      filters.sort = 'newest';
+      const bar = document.querySelector('.filters');
+      if (bar) bar.remove();
+      resultsEl.parentNode.insertBefore(buildFilters(), resultsEl);
+      loadListings();
+    });
+
+    empty.append(message, reset);
+    resultsEl.append(empty);
+    return;
+  }
 
   for (const item of data) resultsEl.append(buildProduct(item));
 }
