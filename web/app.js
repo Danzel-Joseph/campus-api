@@ -106,7 +106,7 @@ function orderControls(item) {
 
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.textContent = 'Order';
+  btn.textContent = 'Place order';
 
   const payNote = document.createElement('p');
   payNote.className = 'muted order-message';
@@ -158,6 +158,91 @@ function orderControls(item) {
   return wrap;
 }
 
+function productPhoto(item) {
+  const box = document.createElement('div');
+  box.className = 'product-photo-box';
+
+  if (item.photo_url && item.photo_url.startsWith(PHOTO_BASE)) {
+    const photo = document.createElement('img');
+    photo.className = 'product-photo';
+    photo.src = item.photo_url;
+    photo.alt = item.title;
+    photo.loading = 'lazy';
+    box.append(photo);
+  } else {
+    const empty = document.createElement('div');
+    empty.className = 'product-photo-empty';
+    empty.textContent = item.title.trim().charAt(0).toUpperCase();
+    box.append(empty);
+  }
+
+  if (item.category) {
+    const tag = document.createElement('span');
+    tag.className = 'tag tag-over';
+    tag.textContent = item.category;
+    box.append(tag);
+  }
+
+  return box;
+}
+
+function buildProduct(item) {
+  const card = document.createElement('div');
+  card.className = 'card product-card';
+  card.append(productPhoto(item));
+
+  const body = document.createElement('div');
+  body.className = 'product-body';
+
+  const title = document.createElement('div');
+  title.className = 'product-title';
+  title.textContent = item.title;
+
+  const price = document.createElement('div');
+  price.className = 'price product-price';
+  price.textContent = 'GHS ' + Number(item.price_ghs).toFixed(2);
+
+  const info = document.createElement('div');
+  info.className = 'muted product-meta';
+  const seller = item.profiles ? item.profiles.name : 'Unknown seller';
+  info.textContent = seller + ' · ' + (item.stock ?? 0) + ' left';
+
+  body.append(title, price, info);
+
+  if (item.stock <= 0) {
+    const soldOut = document.createElement('div');
+    soldOut.className = 'muted product-meta';
+    soldOut.textContent = 'Sold out';
+    body.append(soldOut);
+  } else if (sessionProfile && sessionProfile.role === 'buyer') {
+    const controls = orderControls(item);
+    controls.hidden = true;
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'product-order-btn';
+    toggle.textContent = 'Order';
+    toggle.addEventListener('click', () => {
+      controls.hidden = !controls.hidden;
+      card.classList.toggle('expanded', !controls.hidden);
+      toggle.textContent = controls.hidden ? 'Order' : 'Close';
+    });
+
+    body.append(toggle, controls);
+  } else if (!sessionProfile) {
+    const hint = document.createElement('p');
+    hint.className = 'muted product-meta';
+    const link = document.createElement('a');
+    link.href = 'login.html';
+    link.textContent = 'Log in';
+    hint.append(link, ' to order');
+    body.append(hint);
+  }
+
+  card.append(body);
+  return card;
+}
+
 async function loadListings() {
   const myRequest = ++latestRequest;
   const query = searchEl.value.trim();
@@ -192,53 +277,7 @@ async function loadListings() {
   countEl.textContent = data.length + (data.length === 1 ? ' item' : ' items');
   if (data.length === 0) { resultsEl.textContent = 'No items found.'; return; }
 
-  for (const item of data) {
-    const card = document.createElement('div');
-    card.className = 'card';
-
-    if (item.photo_url && item.photo_url.startsWith(PHOTO_BASE)) {
-      const photo = document.createElement('img');
-      photo.src = item.photo_url;
-      photo.alt = item.title;
-      photo.loading = 'lazy';
-      card.append(photo);
-    }
-
-    if (item.category) {
-      const tag = document.createElement('span');
-      tag.className = 'tag';
-      tag.textContent = item.category;
-      card.append(tag);
-    }
-
-    const title = document.createElement('div');
-    title.textContent = item.title;
-
-    const price = document.createElement('div');
-    price.className = 'price';
-    price.textContent = 'GHS ' + Number(item.price_ghs).toFixed(2);
-
-    const info = document.createElement('div');
-    info.className = 'muted';
-    const seller = item.profiles ? item.profiles.name : 'Unknown seller';
-    info.textContent = 'Seller: ' + seller + ' · ' + (item.stock ?? 0) + ' left';
-
-    card.append(title, price, info);
-
-    if (sessionProfile && sessionProfile.role === 'buyer' && item.stock > 0) {
-      card.append(orderControls(item));
-    } else if (!sessionProfile && item.stock > 0) {
-      const hint = document.createElement('p');
-      hint.className = 'muted';
-      const link = document.createElement('a');
-      link.href = 'login.html';
-      link.textContent = 'Log in';
-      hint.append(link, ' to order this item.');
-      card.append(hint);
-    }
-
-    resultsEl.append(card);
-  }
+  for (const item of data) resultsEl.append(buildProduct(item));
 }
 
 async function init() {
@@ -248,6 +287,7 @@ async function init() {
   sessionUser = session.user;
   sessionProfile = session.profile;
 
+  document.body.classList.add('market-wide');
   resultsEl.parentNode.insertBefore(buildFilters(), resultsEl);
   await loadListings();
 }
