@@ -529,3 +529,84 @@ form button {
   letter-spacing: 0.3em;
   color: var(--color-primary-ink);
 }
+
+/* ---------- Order progress tracker ---------- */
+
+.progress {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 16px 0 4px;
+}
+
+.progress-step {
+  position: relative;
+  flex: 1;
+  text-align: center;
+  color: var(--color-placeholder);
+  font-size: 0.75rem;
+}
+
+.progress-step::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: -50%;
+  width: 100%;
+  height: 3px;
+  background: var(--color-border);
+}
+
+.progress-step:first-child::before {
+  display: none;
+}
+
+.progress-dot {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--color-border);
+  border-radius: var(--radius-pill);
+}
+
+.progress-label {
+  display: block;
+  margin-top: 6px;
+}
+
+.progress-step.done .progress-dot,
+.progress-step.current .progress-dot {
+  color: #fff;
+  background: var(--color-primary);
+}
+
+.progress-step.done::before,
+.progress-step.current::before {
+  background: var(--color-primary);
+}
+
+.progress-step.current .progress-dot {
+  box-shadow: 0 0 0 4px var(--color-focus);
+}
+
+.progress-step.current .progress-label {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.progress-rejected {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  color: var(--status-rejected-fg);
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--status-rejected-bg);
+  border-radius: var(--radius-md);
+}

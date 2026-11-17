@@ -1,6 +1,13 @@
 const ordersEl = document.getElementById('orders-list');
 const messageEl = document.getElementById('message');
 
+const STEPS = [
+  { key: 'placed', label: 'Placed' },
+  { key: 'accepted', label: 'Accepted' },
+  { key: 'picked_up', label: 'On the way' },
+  { key: 'delivered', label: 'Delivered' }
+];
+
 function say(text, isError) {
   messageEl.textContent = text;
   messageEl.className = isError ? 'error' : 'muted';
@@ -13,6 +20,41 @@ function money(value) {
 function readCode(order) {
   const entry = Array.isArray(order.order_codes) ? order.order_codes[0] : order.order_codes;
   return entry && entry.code ? entry.code : null;
+}
+
+function buildProgress(order) {
+  const wrap = document.createElement('div');
+  wrap.className = 'progress';
+
+  if (order.status === 'rejected') {
+    const rejected = document.createElement('div');
+    rejected.className = 'progress-rejected';
+    rejected.textContent = 'The seller could not accept this order.';
+    wrap.append(rejected);
+    return wrap;
+  }
+
+  const current = order.status === 'delivered'
+    ? STEPS.length
+    : STEPS.findIndex(step => step.key === order.status);
+
+  STEPS.forEach((step, i) => {
+    const el = document.createElement('div');
+    el.className = 'progress-step' + (i < current ? ' done' : '') + (i === current ? ' current' : '');
+
+    const dot = document.createElement('span');
+    dot.className = 'progress-dot';
+    dot.textContent = i < current ? '✓' : String(i + 1);
+
+    const label = document.createElement('span');
+    label.className = 'progress-label';
+    label.textContent = step.label;
+
+    el.append(dot, label);
+    wrap.append(el);
+  });
+
+  return wrap;
 }
 
 function buildCard(order) {
@@ -40,6 +82,13 @@ function buildCard(order) {
 
   card.append(title, details, totalEl);
 
+  if (order.status !== 'rejected') {
+    const payment = document.createElement('div');
+    payment.className = 'muted';
+    payment.textContent = 'Payment: pay on delivery';
+    card.append(payment);
+  }
+
   if (order.delivery_address) {
     const where = document.createElement('div');
     where.className = 'muted';
@@ -48,13 +97,15 @@ function buildCard(order) {
   }
 
   if (order.rider && order.rider.name) {
-    const rider = document.createElement('div');
-    rider.className = 'muted';
-    rider.textContent = 'Rider: ' + order.rider.name;
-    card.append(rider);
+    const who = document.createElement('div');
+    who.className = 'muted';
+    const prefix = order.delivery_method === 'self' ? 'Seller delivers: ' : 'Rider: ';
+    who.textContent = prefix + order.rider.name;
+    card.append(who);
   }
 
   card.append(status);
+  card.append(buildProgress(order));
 
   const code = readCode(order);
   if (code && (order.status === 'accepted' || order.status === 'picked_up')) {
@@ -63,7 +114,7 @@ function buildCard(order) {
 
     const label = document.createElement('div');
     label.className = 'muted';
-    label.textContent = 'Your delivery code. Give it to the rider only when your item arrives.';
+    label.textContent = 'Your delivery code. Give it only to the person delivering, and only when your item is in your hands.';
 
     const digits = document.createElement('strong');
     digits.textContent = code;
@@ -93,7 +144,7 @@ async function init() {
   say('', false);
 
   const { data, error } = await sb.from('orders')
-    .select('id, quantity, unit_price_ghs, status, delivery_address, created_at, listings(title), rider:profiles!orders_rider_id_fkey(name), order_codes(code)')
+    .select('id, quantity, unit_price_ghs, status, delivery_method, delivery_address, created_at, listings(title), rider:profiles!orders_rider_id_fkey(name), order_codes(code)')
     .eq('buyer_id', session.user.id)
     .order('created_at', { ascending: false });
 
