@@ -1,15 +1,22 @@
 const form = document.getElementById('auth-form');
 const heading = document.getElementById('heading');
+const eyebrow = document.getElementById('eyebrow');
+const subtitle = document.getElementById('subtitle');
 const signupFields = document.getElementById('signup-fields');
 const submitBtn = document.getElementById('submit-btn');
+const submitLabel = document.getElementById('submit-label');
+const toggleLead = document.getElementById('toggle-lead');
 const toggleEl = document.getElementById('toggle');
 const messageEl = document.getElementById('message');
+const passwordEl = document.getElementById('password');
+const eyeBtn = document.getElementById('toggle-password');
+const forgotEl = document.getElementById('forgot');
 
 let isSignUp = false;
 
 function showMessage(text, isError) {
   messageEl.textContent = text;
-  messageEl.className = isError ? 'error' : 'muted';
+  messageEl.className = 'lg-message ' + (isError ? 'error' : 'muted');
 }
 
 function fail(text) {
@@ -19,11 +26,27 @@ function fail(text) {
 
 function setMode(signUp) {
   isSignUp = signUp;
+  eyebrow.textContent = signUp ? 'Join Campus Market' : 'Welcome back';
   heading.textContent = signUp ? 'Create account' : 'Log in';
-  submitBtn.textContent = signUp ? 'Sign up' : 'Log in';
-  toggleEl.textContent = signUp ? 'Already have an account? Log in' : 'New here? Create an account';
+  subtitle.textContent = signUp
+    ? 'Choose how you want to use the market.'
+    : 'Buy, sell and deliver on campus.';
+  submitLabel.textContent = signUp ? 'Sign up' : 'Log in';
+  toggleLead.textContent = signUp ? 'Already have an account?' : 'New here?';
+  toggleEl.textContent = signUp ? 'Log in' : 'Create an account';
   signupFields.hidden = !signUp;
+  passwordEl.autocomplete = signUp ? 'new-password' : 'current-password';
   showMessage('', false);
+}
+
+async function landingPage(userId) {
+  const { data } = await sb.from('profiles')
+    .select('role, requested_role')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (data && data.role === 'buyer' && data.requested_role) return 'pending.html';
+  return 'index.html';
 }
 
 toggleEl.addEventListener('click', (e) => {
@@ -31,14 +54,24 @@ toggleEl.addEventListener('click', (e) => {
   setMode(!isSignUp);
 });
 
+eyeBtn.addEventListener('click', () => {
+  const show = passwordEl.type === 'password';
+  passwordEl.type = show ? 'text' : 'password';
+  eyeBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  eyeBtn.setAttribute('aria-pressed', String(show));
+});
+
+forgotEl.addEventListener('click', (e) => {
+  e.preventDefault();
+  showMessage('Password reset is coming soon.', false);
+});
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = document.getElementById('email').value.trim();
-  const password = document.getElementById('password').value;
+  const password = passwordEl.value;
   submitBtn.disabled = true;
   showMessage('Please wait...', false);
-
-  let pendingApproval = false;
 
   if (isSignUp) {
     const name = document.getElementById('name').value.trim();
@@ -62,22 +95,22 @@ form.addEventListener('submit', async (e) => {
       return;
     }
 
-    pendingApproval = wanted !== 'buyer';
-  } else {
-    const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) { fail(error.message); return; }
-  }
-
-  if (pendingApproval) {
-    showMessage('Account created. You can shop as a buyer now. We will approve your seller or rider account soon.', false);
-    setTimeout(() => { window.location.href = 'index.html'; }, 3500);
+    window.location.href = wanted === 'buyer' ? 'index.html' : 'pending.html';
     return;
   }
 
-  window.location.href = 'index.html';
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) { fail(error.message); return; }
+
+  window.location.href = await landingPage(data.user.id);
 });
 
+const yearEl = document.getElementById('footer-year');
+if (yearEl) yearEl.textContent = new Date().getFullYear();
+
 // Already logged in? Skip this page.
-sb.auth.getSession().then(({ data }) => {
-  if (data.session && !submitBtn.disabled) window.location.href = 'index.html';
+sb.auth.getSession().then(async ({ data }) => {
+  if (data.session && !submitBtn.disabled) {
+    window.location.href = await landingPage(data.session.user.id);
+  }
 });
