@@ -19,6 +19,10 @@
   --color-warning: #F5B544;
   --color-focus: rgba(242, 59, 70, 0.32);
   --color-overlay: rgba(14, 14, 17, 0.88);
+  --color-hero: #951B28;
+  --color-hero-chip: #B22B38;
+  --color-hero-text: #F7D6DA;
+  --color-hero-eyebrow: #FFC3C8;
   --color-buyer-bg: rgba(96, 165, 250, 0.16);
   --color-buyer-fg: #8CB8FF;
   --color-seller-bg: rgba(74, 222, 128, 0.14);
@@ -709,7 +713,7 @@ body.market-wide { max-width: 1100px; }
 
 .product-photo-box {
   position: relative;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 4 / 3;
   background: var(--color-surface-2);
 }
 
@@ -743,11 +747,16 @@ body.market-wide { max-width: 1100px; }
   color: var(--color-text);
 }
 
-.product-body { padding: 10px 12px 12px; }
+.product-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 12px 14px 14px;
+}
 
 .product-title {
   display: -webkit-box;
-  min-height: 2.8em;
+  margin-top: 4px;
   overflow: hidden;
   font-size: 0.95rem;
   line-height: 1.4;
@@ -756,11 +765,11 @@ body.market-wide { max-width: 1100px; }
   -webkit-box-orient: vertical;
 }
 
-.product-price { margin-top: 6px; font-size: 1.15rem; }
+.product-price { font-size: 1.2rem; }
 
 .product-meta { margin: 4px 0 0; font-size: 0.8rem; }
 
-.product-order-btn { width: 100%; margin-top: 10px; }
+.product-order-btn { width: 100%; margin-top: auto; }
 
 .order-controls[hidden] { display: none; }
 
@@ -778,7 +787,7 @@ body.market-wide { max-width: 1100px; }
   animation: shimmer 1.4s infinite;
 }
 
-.skeleton-photo { aspect-ratio: 1 / 1; }
+.skeleton-photo { aspect-ratio: 4 / 3; }
 
 .skeleton-line {
   height: 12px;
@@ -795,7 +804,9 @@ body.market-wide { max-width: 1100px; }
 
 .pod {
   display: inline-block;
+  align-self: flex-start;
   margin-top: 8px;
+  margin-bottom: 12px;
   padding: 2px 8px;
   color: var(--color-primary-ink);
   font-size: 0.7rem;
@@ -1097,3 +1108,224 @@ button.dot[aria-current="true"]::before {
   .slide.is-active .slide-icon { animation: none; }
   .slide { transition: none; transform: none; }
 }
+
+
+/* ---------- Market page ---------- */
+
+.market-head { margin: 4px 0 16px; }
+
+.market-head h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 6vw, 2.1rem);
+}
+
+.market-head p { margin: 4px 0 0; }
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.search-box svg {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  width: 18px;
+  height: 18px;
+  color: var(--color-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.search-box input {
+  height: 52px;
+  margin-top: 0;
+  padding: 0 16px 0 46px;
+  border-radius: 16px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button.icon-btn {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  min-height: 52px;
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border-color: var(--color-border-strong);
+  border-radius: 16px;
+}
+
+button.icon-btn:hover:not(:disabled) {
+  background: var(--color-surface-2);
+  border-color: var(--color-border-hover);
+}
+
+button.icon-btn[aria-expanded="true"] { border-color: var(--color-primary); }
+
+button.icon-btn svg { width: 22px; height: 22px; }
+
+.filter-flag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 9px;
+  height: 9px;
+  background: var(--color-primary);
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  box-sizing: content-box;
+}
+
+.filter-flag[hidden] { display: none; }
+
+.filter-panel {
+  margin-top: 10px;
+  padding: 14px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.filter-panel[hidden] { display: none; }
+
+.filter-reset {
+  width: auto;
+  margin-top: 12px;
+  min-height: 38px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 22px;
+  color: #fff;
+  background: var(--color-hero);
+  border-radius: 24px;
+}
+
+.banner-copy { min-width: 0; }
+
+.banner-eyebrow {
+  margin: 0;
+  color: var(--color-hero-eyebrow);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.banner h2 {
+  margin: 8px 0;
+  font-size: clamp(1.3rem, 5vw, 1.55rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.banner-sub {
+  margin: 0;
+  color: var(--color-hero-text);
+  font-size: 0.9rem;
+}
+
+.banner-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  width: 88px;
+  height: 88px;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: var(--color-hero-chip);
+  border-radius: 20px;
+}
+
+.banner-tile svg { width: 28px; height: 28px; }
+
+@media (max-width: 360px) {
+  .banner-tile { display: none; }
+}
+
+@media (min-width: 900px) {
+  .banner { padding: 30px 34px; }
+  .banner h2 { font-size: 1.9rem; }
+}
+
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.quick:empty { display: none; }
+
+.quick a {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 84px;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+}
+
+.quick-ico {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  color: var(--color-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.quick a:hover .quick-ico {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+}
+
+#chips { margin-top: 14px; }
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.section-head .result-count { margin: 0; }

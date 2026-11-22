@@ -1,49 +1,154 @@
 const resultsEl = document.getElementById('results');
 const searchEl = document.getElementById('search');
+const chipsEl = document.getElementById('chips');
+const panelEl = document.getElementById('filter-panel');
+const filterBtn = document.getElementById('filter-btn');
+const flagEl = filterBtn.querySelector('.filter-flag');
+const countEl = document.getElementById('result-count');
+const titleEl = document.getElementById('section-title');
+const quickEl = document.getElementById('quick');
+const greetingEl = document.getElementById('greeting');
+const greetingSubEl = document.getElementById('greeting-sub');
 
 const PHOTO_BASE = SB_URL + '/storage/v1/object/public/listing-photos/';
 const CATEGORIES = ['Food', 'Drinks', 'Books', 'Electronics', 'Fashion', 'Services', 'Other'];
 
 let sessionUser = null;
 let sessionProfile = null;
-let countEl = null;
 let latestRequest = 0;
+let ready = false;
+let searchTimer = null;
+let priceInput = null;
+let sortSelect = null;
 
 const filters = { category: 'All', maxPrice: null, sort: 'newest' };
+
+/* ---------- Small icons ---------- */
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ICONS = {
+  orders: ['M6 3h12v18l-3-2-3 2-3-2-3 2z', 'M9 8h6', 'M9 12h6'],
+  sell: ['M12 5v14', 'M5 12h14'],
+  items: ['M3 7l9-4 9 4-9 4z', 'M3 7v10l9 4 9-4V7', 'M12 11v10'],
+  inbox: ['M3 13l3-8h12l3 8', 'M3 13v6h18v-6', 'M3 13h5l1 3h6l1-3h5'],
+  delivery: ['M3 7h11v9H3z', 'M14 10h4l3 3v3h-7', 'M7 19h2', 'M16 19h2'],
+  login: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8', 'M4 21c0-4 4-6 8-6s8 2 8 6'],
+  clock: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18', 'M12 7v5l3 2']
+};
+
+function icon(name, size) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.8');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const d of ICONS[name] || []) {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  return svg;
+}
+
+/* ---------- Greeting and shortcuts ---------- */
+
+function renderGreeting() {
+  const name = sessionProfile && sessionProfile.name
+    ? sessionProfile.name.trim().split(/\s+/)[0]
+    : '';
+
+  if (name) {
+    greetingEl.textContent = 'Hey, ' + name;
+    greetingSubEl.textContent = 'What are you looking for today?';
+  } else {
+    greetingEl.textContent = 'Find it on campus';
+    greetingSubEl.textContent = sessionUser
+      ? 'Food, books, gadgets and more from students near you.'
+      : 'Browse now and log in when you are ready to order.';
+  }
+}
+
+function quickItems() {
+  if (!sessionUser) return [['login.html', 'Log in', 'login']];
+  if (!sessionProfile) return [];
+
+  const role = sessionProfile.role;
+  const pending = role === 'buyer' && sessionProfile.requested_role;
+
+  if (role === 'seller') {
+    return [
+      ['sell.html', 'Sell an item', 'sell'],
+      ['my-listings.html', 'My items', 'items'],
+      ['seller-orders.html', 'Orders', 'inbox']
+    ];
+  }
+  if (role === 'rider') return [['rider.html', 'Deliveries', 'delivery']];
+
+  const items = [['my-orders.html', 'My orders', 'orders']];
+  if (pending) items.push(['pending.html', 'Approval', 'clock']);
+  return items;
+}
+
+function renderQuick() {
+  quickEl.textContent = '';
+  for (const [href, label, iconName] of quickItems()) {
+    const link = document.createElement('a');
+    link.href = href;
+
+    const box = document.createElement('span');
+    box.className = 'quick-ico';
+    box.append(icon(iconName, 24));
+
+    const text = document.createElement('span');
+    text.textContent = label;
+
+    link.append(box, text);
+    quickEl.append(link);
+  }
+}
+
+/* ---------- Categories and filters ---------- */
 
 function showOrderMessage(el, text, isError) {
   el.textContent = text;
   el.className = isError ? 'error order-message' : 'muted order-message';
 }
 
-function buildFilters() {
-  const bar = document.createElement('div');
-  bar.className = 'filters';
+function syncChips() {
+  for (const chip of chipsEl.children) {
+    chip.setAttribute('aria-pressed', String(chip.textContent === filters.category));
+  }
+}
 
-  const chips = document.createElement('div');
-  chips.className = 'chips';
+function buildChips() {
+  chipsEl.textContent = '';
   for (const name of ['All', ...CATEGORIES]) {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'chip';
     chip.textContent = name;
-    chip.setAttribute('aria-pressed', String(name === filters.category));
     chip.addEventListener('click', () => {
       filters.category = name;
-      for (const other of chips.children) {
-        other.setAttribute('aria-pressed', String(other.textContent === name));
-      }
+      syncChips();
       loadListings();
     });
-    chips.append(chip);
+    chipsEl.append(chip);
   }
+  syncChips();
+}
 
+function buildPanel() {
   const row = document.createElement('div');
   row.className = 'filter-row';
 
   const priceLabel = document.createElement('label');
   priceLabel.textContent = 'Max price (GHS)';
-  const priceInput = document.createElement('input');
+  priceInput = document.createElement('input');
   priceInput.type = 'number';
   priceInput.min = '0';
   priceInput.step = '1';
@@ -57,7 +162,7 @@ function buildFilters() {
 
   const sortLabel = document.createElement('label');
   sortLabel.textContent = 'Sort by';
-  const sortSelect = document.createElement('select');
+  sortSelect = document.createElement('select');
   const sortOptions = [
     ['newest', 'Newest'],
     ['price_asc', 'Price: low to high'],
@@ -77,12 +182,43 @@ function buildFilters() {
 
   row.append(priceLabel, sortLabel);
 
-  countEl = document.createElement('p');
-  countEl.className = 'muted result-count';
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.className = 'secondary filter-reset';
+  reset.textContent = 'Reset filters';
+  reset.addEventListener('click', resetAll);
 
-  bar.append(chips, row, countEl);
-  return bar;
+  panelEl.append(row, reset);
 }
+
+function filtersActive() {
+  return filters.maxPrice !== null || filters.sort !== 'newest';
+}
+
+function refreshChrome() {
+  flagEl.hidden = !filtersActive();
+  const anyActive = searchEl.value.trim() !== '' || filters.category !== 'All' || filtersActive();
+  titleEl.textContent = anyActive ? 'Results' : 'Fresh on campus';
+}
+
+function resetAll() {
+  searchEl.value = '';
+  filters.category = 'All';
+  filters.maxPrice = null;
+  filters.sort = 'newest';
+  priceInput.value = '';
+  sortSelect.value = 'newest';
+  syncChips();
+  loadListings();
+}
+
+filterBtn.addEventListener('click', () => {
+  const open = panelEl.hidden;
+  panelEl.hidden = !open;
+  filterBtn.setAttribute('aria-expanded', String(open));
+});
+
+/* ---------- Ordering (unchanged behaviour) ---------- */
 
 function orderControls(item) {
   const wrap = document.createElement('div');
@@ -158,6 +294,8 @@ function orderControls(item) {
   return wrap;
 }
 
+/* ---------- Product cards ---------- */
+
 function productPhoto(item) {
   const box = document.createElement('div');
   box.className = 'product-photo-box';
@@ -176,13 +314,6 @@ function productPhoto(item) {
     box.append(empty);
   }
 
-  if (item.category) {
-    const tag = document.createElement('span');
-    tag.className = 'tag tag-over';
-    tag.textContent = item.category;
-    box.append(tag);
-  }
-
   return box;
 }
 
@@ -194,20 +325,20 @@ function buildProduct(item) {
   const body = document.createElement('div');
   body.className = 'product-body';
 
-  const title = document.createElement('div');
-  title.className = 'product-title';
-  title.textContent = item.title;
-
   const price = document.createElement('div');
   price.className = 'price product-price';
   price.textContent = 'GHS ' + Number(item.price_ghs).toFixed(2);
 
+  const title = document.createElement('div');
+  title.className = 'product-title';
+  title.textContent = item.title;
+
   const info = document.createElement('div');
   info.className = 'muted product-meta';
   const seller = item.profiles ? item.profiles.name : 'Unknown seller';
-  info.textContent = seller;
+  info.textContent = item.category ? item.category + ' \u00B7 ' + seller : seller;
 
-  body.append(title, price, info);
+  body.append(price, title, info);
 
   if (item.stock > 0 && item.stock <= 3) {
     const low = document.createElement('div');
@@ -266,7 +397,7 @@ function showSkeleton() {
 
     const body = document.createElement('div');
     body.className = 'product-body';
-    for (const width of ['90%', '60%', '40%']) {
+    for (const width of ['50%', '90%', '60%']) {
       const line = document.createElement('div');
       line.className = 'skeleton-line';
       line.style.width = width;
@@ -278,9 +409,31 @@ function showSkeleton() {
   }
 }
 
+function showMessageState(text, buttonText, onClick) {
+  const empty = document.createElement('div');
+  empty.className = 'empty-state';
+
+  const message = document.createElement('p');
+  message.textContent = text;
+  empty.append(message);
+
+  if (buttonText) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'secondary';
+    btn.textContent = buttonText;
+    btn.addEventListener('click', onClick);
+    empty.append(btn);
+  }
+
+  resultsEl.textContent = '';
+  resultsEl.append(empty);
+}
+
 async function loadListings() {
   const myRequest = ++latestRequest;
   const query = searchEl.value.trim();
+  refreshChrome();
   showSkeleton();
 
   let request = sb.from('listings')
@@ -302,58 +455,52 @@ async function loadListings() {
   const { data, error } = await request;
   if (myRequest !== latestRequest) return;
 
-  resultsEl.textContent = '';
-
   if (error || !data) {
     countEl.textContent = '';
-    resultsEl.textContent = 'Could not load items.';
+    showMessageState('Could not load items. Check your connection and try again.', 'Try again', loadListings);
     return;
   }
 
   countEl.textContent = data.length + (data.length === 1 ? ' item' : ' items');
 
   if (data.length === 0) {
-    const empty = document.createElement('div');
-    empty.className = 'empty-state';
-
-    const message = document.createElement('p');
-    message.textContent = 'No items match your search.';
-
-    const reset = document.createElement('button');
-    reset.type = 'button';
-    reset.className = 'secondary';
-    reset.textContent = 'Clear search and filters';
-    reset.addEventListener('click', () => {
-      searchEl.value = '';
-      filters.category = 'All';
-      filters.maxPrice = null;
-      filters.sort = 'newest';
-      const bar = document.querySelector('.filters');
-      if (bar) bar.remove();
-      resultsEl.parentNode.insertBefore(buildFilters(), resultsEl);
-      loadListings();
-    });
-
-    empty.append(message, reset);
-    resultsEl.append(empty);
+    const filtered = query !== '' || filters.category !== 'All' || filtersActive();
+    if (filtered) {
+      showMessageState('No items match your search.', 'Clear search and filters', resetAll);
+    } else {
+      showMessageState('No items for sale yet. Check back soon.');
+    }
     return;
   }
 
+  resultsEl.textContent = '';
   for (const item of data) resultsEl.append(buildProduct(item));
 }
 
+/* ---------- Start ---------- */
+
+searchEl.addEventListener('input', () => {
+  if (!ready) return;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadListings, 250);
+});
+
 async function init() {
+  document.body.classList.add('market-wide');
+  buildChips();
+  buildPanel();
+
   const session = window.marketSession
     ? await window.marketSession
     : { user: null, profile: null };
   sessionUser = session.user;
   sessionProfile = session.profile;
 
-  document.body.classList.add('market-wide');
-  resultsEl.parentNode.insertBefore(buildFilters(), resultsEl);
+  renderGreeting();
+  renderQuick();
+
+  ready = true;
   await loadListings();
 }
-
-searchEl.addEventListener('input', loadListings);
 
 init();
