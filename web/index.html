@@ -1,51 +1,29 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0E0E11">
+  <meta name="theme-color" content="#121212">
   <title>Campus Market</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="market-wide">
   <header id="site-header" class="site-header"></header>
 
-  <section class="market-head">
-    <h1 id="greeting">Find it on campus</h1>
-    <p id="greeting-sub" class="muted">Browse now and log in when you are ready to order.</p>
-  </section>
-
-  <div class="search-row">
+  <div class="market-search">
     <div class="search-box">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="search" type="search" placeholder="Search your campus" aria-label="Search items" autocomplete="off">
+      <input id="search" type="search" placeholder="Search campus items..." aria-label="Search campus items" autocomplete="off">
     </div>
-    <button id="filter-btn" class="icon-btn" type="button" aria-label="Filters" aria-expanded="false" aria-controls="filter-panel">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
-      <span class="filter-flag" hidden></span>
-    </button>
   </div>
+
   <div id="filter-panel" class="filter-panel" hidden></div>
-
-  <section class="banner" aria-label="Campus Market">
-    <div class="banner-copy">
-      <p class="banner-eyebrow">Less spend. More campus.</p>
-      <h2>Your next find is closer than you think.</h2>
-      <p class="banner-sub">Buy &amp; sell with students on campus.</p>
-    </div>
-    <div class="banner-tile" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="9" width="14" height="11" rx="2.5"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg>
-      <span>For you</span>
-    </div>
-  </section>
-
-  <nav id="quick" class="quick" aria-label="Shortcuts"></nav>
 
   <div id="chips" class="chips" role="group" aria-label="Categories"></div>
 
   <div class="section-head">
-    <h2 id="section-title">Fresh on campus</h2>
+    <h2 id="section-title">Campus finds</h2>
     <p id="result-count" class="muted result-count" aria-live="polite"></p>
   </div>
 

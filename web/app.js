@@ -1,16 +1,13 @@
-const resultsEl = document.getElementById('results');
+﻿const resultsEl = document.getElementById('results');
 const searchEl = document.getElementById('search');
 const chipsEl = document.getElementById('chips');
 const panelEl = document.getElementById('filter-panel');
 const filterBtn = document.getElementById('filter-btn');
-const flagEl = filterBtn.querySelector('.filter-flag');
+const flagEl = filterBtn ? filterBtn.querySelector('.filter-flag') : null;
 const countEl = document.getElementById('result-count');
 const titleEl = document.getElementById('section-title');
-const quickEl = document.getElementById('quick');
-const greetingEl = document.getElementById('greeting');
-const greetingSubEl = document.getElementById('greeting-sub');
 
-const CATEGORIES = ['Food', 'Drinks', 'Books', 'Electronics', 'Fashion', 'Services', 'Other'];
+const CATEGORIES = ['Food', 'Fashion', 'Electronics', 'Other'];
 const FILTERS_KEY = 'cm_market_filters';
 
 let sessionUser = null;
@@ -22,98 +19,6 @@ let priceInput = null;
 let sortSelect = null;
 
 const filters = { category: 'All', maxPrice: null, sort: 'newest' };
-
-/* ---------- Small icons ---------- */
-
-const SVG_NS = 'http://www.w3.org/2000/svg';
-const ICONS = {
-  orders: ['M6 3h12v18l-3-2-3 2-3-2-3 2z', 'M9 8h6', 'M9 12h6'],
-  sell: ['M12 5v14', 'M5 12h14'],
-  items: ['M3 7l9-4 9 4-9 4z', 'M3 7v10l9 4 9-4V7', 'M12 11v10'],
-  inbox: ['M3 13l3-8h12l3 8', 'M3 13v6h18v-6', 'M3 13h5l1 3h6l1-3h5'],
-  delivery: ['M3 7h11v9H3z', 'M14 10h4l3 3v3h-7', 'M7 19h2', 'M16 19h2'],
-  clock: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18', 'M12 7v5l3 2'],
-  shield: ['M12 3 19 6v5.5c0 4.6-3.2 7.8-7 9.5-3.8-1.7-7-4.9-7-9.5V6l7-3z', 'm9 12 2 2 4-4']
-};
-
-function icon(name, size) {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', String(size));
-  svg.setAttribute('height', String(size));
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '1.8');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  for (const d of ICONS[name] || []) {
-    const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('d', d);
-    svg.append(path);
-  }
-  return svg;
-}
-
-/* ---------- Greeting and shortcuts ---------- */
-
-function renderGreeting() {
-  const name = sessionProfile && sessionProfile.name
-    ? sessionProfile.name.trim().split(/\s+/)[0]
-    : '';
-
-  if (name) {
-    greetingEl.textContent = 'Hey, ' + name;
-    greetingSubEl.textContent = 'What are you looking for today?';
-  } else {
-    greetingEl.textContent = 'Find it on campus';
-    greetingSubEl.textContent = sessionUser
-      ? 'Food, books, gadgets and more from students near you.'
-      : 'Browse now and log in when you are ready to order.';
-  }
-}
-
-function quickItems() {
-  if (!sessionUser || !sessionProfile) return [];
-
-  const role = sessionProfile.role;
-  const pending = role === 'buyer' && sessionProfile.requested_role;
-
-  if (role === 'seller') {
-    return [
-      ['sell.html', 'Sell an item', 'sell'],
-      ['my-listings.html', 'My items', 'items'],
-      ['seller-orders.html', 'Orders', 'inbox'],
-      ['seller-deliveries.html', 'Deliveries', 'delivery']
-    ];
-  }
-  if (role === 'rider') return [['rider.html', 'Deliveries', 'delivery']];
-  if (role === 'admin') return [['admin.html', 'Admin', 'shield']];
-
-  const items = [['my-orders.html', 'My orders', 'orders']];
-  if (pending) items.push(['pending.html', 'Approval', 'clock']);
-  return items;
-}
-
-function renderQuick() {
-  quickEl.textContent = '';
-  for (const [href, label, iconName] of quickItems()) {
-    const link = document.createElement('a');
-    link.href = href;
-
-    const box = document.createElement('span');
-    box.className = 'quick-ico';
-    box.append(icon(iconName, 24));
-
-    const text = document.createElement('span');
-    text.textContent = label;
-
-    link.append(box, text);
-    quickEl.append(link);
-  }
-}
-
-/* ---------- Categories and filters ---------- */
 
 function saveFilters() {
   try {
@@ -134,135 +39,148 @@ function restoreFilters() {
     if (CATEGORIES.includes(saved.category) || saved.category === 'All') filters.category = saved.category;
     if (saved.maxPrice === null || (Number.isFinite(Number(saved.maxPrice)) && Number(saved.maxPrice) >= 0)) {
       filters.maxPrice = saved.maxPrice === null ? null : Number(saved.maxPrice);
-      priceInput.value = saved.maxPrice === null ? '' : String(saved.maxPrice);
+      if (priceInput) priceInput.value = saved.maxPrice === null ? '' : String(saved.maxPrice);
     }
     if (['newest', 'price_asc', 'price_desc'].includes(saved.sort)) {
       filters.sort = saved.sort;
-      sortSelect.value = saved.sort;
+      if (sortSelect) sortSelect.value = saved.sort;
     }
   } catch { /* ignore bad saved state */ }
 }
 
 function syncChips() {
-  for (const chip of chipsEl.children) {
-    chip.setAttribute('aria-pressed', String(chip.textContent === filters.category));
-  }
+  chipsEl.querySelectorAll('[data-category]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.category === filters.category));
+  });
+}
+
+function selectCategory(category) {
+  filters.category = category;
+  syncChips();
+  if (ready) loadListings();
 }
 
 function buildChips() {
   chipsEl.textContent = '';
-  for (const name of ['All', ...CATEGORIES]) {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'chip';
-    chip.textContent = name;
-    chip.addEventListener('click', () => {
-      filters.category = name;
-      syncChips();
-      loadListings();
-    });
-    chipsEl.append(chip);
+
+  const all = document.createElement('button');
+  all.type = 'button';
+  all.className = 'chip';
+  all.dataset.category = 'All';
+  all.textContent = 'All';
+  all.setAttribute('aria-pressed', String(filters.category === 'All'));
+  all.addEventListener('click', () => selectCategory('All'));
+  chipsEl.append(all);
+
+  for (const name of CATEGORIES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip';
+    btn.dataset.category = name;
+    btn.textContent = name;
+    btn.setAttribute('aria-pressed', String(filters.category === name));
+    btn.addEventListener('click', () => selectCategory(name));
+    chipsEl.append(btn);
   }
-  syncChips();
-}
-
-function buildPanel() {
-  const row = document.createElement('div');
-  row.className = 'filter-row';
-
-  const priceLabel = document.createElement('label');
-  priceLabel.textContent = 'Max price (GHS)';
-  priceInput = document.createElement('input');
-  priceInput.type = 'number';
-  priceInput.min = '0';
-  priceInput.step = '1';
-  priceInput.placeholder = 'Any';
-  priceInput.addEventListener('input', () => {
-    const value = Number(priceInput.value);
-    filters.maxPrice = priceInput.value !== '' && Number.isFinite(value) && value >= 0 ? value : null;
-    loadListings();
-  });
-  priceLabel.append(priceInput);
-
-  const sortLabel = document.createElement('label');
-  sortLabel.textContent = 'Sort by';
-  sortSelect = document.createElement('select');
-  const sortOptions = [
-    ['newest', 'Newest'],
-    ['price_asc', 'Price: low to high'],
-    ['price_desc', 'Price: high to low']
-  ];
-  for (const [value, text] of sortOptions) {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = text;
-    sortSelect.append(option);
-  }
-  sortSelect.addEventListener('change', () => {
-    filters.sort = sortSelect.value;
-    loadListings();
-  });
-  sortLabel.append(sortSelect);
-
-  row.append(priceLabel, sortLabel);
-
-  const reset = document.createElement('button');
-  reset.type = 'button';
-  reset.className = 'secondary filter-reset';
-  reset.textContent = 'Reset filters';
-  reset.addEventListener('click', resetAll);
-
-  panelEl.append(row, reset);
 }
 
 function filtersActive() {
   return filters.maxPrice !== null || filters.sort !== 'newest';
 }
 
-function refreshChrome() {
-  flagEl.hidden = !filtersActive();
-  const anyActive = searchEl.value.trim() !== '' || filters.category !== 'All' || filtersActive();
-  titleEl.textContent = anyActive ? 'Results' : 'Fresh on campus';
+function syncFilterUI() {
+  if (flagEl) flagEl.hidden = !filtersActive();
+  if (filterBtn) filterBtn.classList.toggle('has-filters', filtersActive());
 }
 
-function resetAll() {
-  searchEl.value = '';
-  filters.category = 'All';
-  filters.maxPrice = null;
-  filters.sort = 'newest';
-  priceInput.value = '';
-  sortSelect.value = 'newest';
-  syncChips();
-  loadListings();
+function buildPanel() {
+  panelEl.textContent = '';
+
+  const priceLabel = document.createElement('label');
+  priceLabel.textContent = 'Max price (GHS)';
+  priceInput = document.createElement('input');
+  priceInput.type = 'number';
+  priceInput.min = '0';
+  priceInput.step = '0.01';
+  priceInput.inputMode = 'decimal';
+  priceInput.placeholder = 'No limit';
+  priceInput.value = filters.maxPrice === null ? '' : String(filters.maxPrice);
+  priceLabel.append(priceInput);
+
+  const sortLabel = document.createElement('label');
+  sortLabel.textContent = 'Sort by';
+  sortSelect = document.createElement('select');
+  for (const [value, label] of [
+    ['newest', 'Newest'],
+    ['price_asc', 'Price: low to high'],
+    ['price_desc', 'Price: high to low']
+  ]) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    sortSelect.append(option);
+  }
+  sortSelect.value = filters.sort;
+  sortLabel.append(sortSelect);
+
+  const clearBtn = document.createElement('button');
+  clearBtn.type = 'button';
+  clearBtn.className = 'secondary';
+  clearBtn.textContent = 'Clear filters';
+  clearBtn.addEventListener('click', () => {
+    filters.maxPrice = null;
+    filters.sort = 'newest';
+    priceInput.value = '';
+    sortSelect.value = 'newest';
+    syncFilterUI();
+    if (ready) loadListings();
+  });
+
+  panelEl.append(priceLabel, sortLabel, clearBtn);
+
+  function apply() {
+    const raw = priceInput.value.trim();
+    const num = Number(raw);
+    filters.maxPrice = raw === '' || !Number.isFinite(num) || num < 0 ? null : num;
+    filters.sort = sortSelect.value;
+    syncFilterUI();
+    if (ready) loadListings();
+  }
+
+  priceInput.addEventListener('input', apply);
+  sortSelect.addEventListener('change', apply);
 }
 
-filterBtn.addEventListener('click', () => {
+function togglePanel() {
+  if (!filterBtn || !panelEl) return;
   const open = panelEl.hidden;
   panelEl.hidden = !open;
   filterBtn.setAttribute('aria-expanded', String(open));
-});
+}
 
-/* ---------- Product cards (shared: product-card.js) ---------- */
+function refreshChrome() {
+  const searching = searchEl.value.trim() !== '';
+  const cat = filters.category !== 'All';
+  titleEl.textContent = searching || cat || filtersActive() ? 'Results' : 'Campus finds';
+  if (cat) {
+    countEl.textContent = filters.category;
+  } else {
+    countEl.textContent = '';
+  }
+}
 
 function showSkeleton() {
   resultsEl.textContent = '';
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 6; i += 1) {
     const card = document.createElement('div');
     card.className = 'card product-card';
-
-    const photo = document.createElement('div');
-    photo.className = 'skeleton-photo';
-
-    const body = document.createElement('div');
-    body.className = 'product-body';
-    for (const width of ['50%', '90%', '60%']) {
-      const line = document.createElement('div');
-      line.className = 'skeleton-line';
-      line.style.width = width;
-      body.append(line);
-    }
-
-    card.append(photo, body);
+    card.innerHTML =
+      '<div class="skeleton-photo"></div>' +
+      '<div class="product-body">' +
+      '  <div class="skeleton-line" style="width: 50%;"></div>' +
+      '  <div class="skeleton-line" style="width: 90%;"></div>' +
+      '  <div class="skeleton-line" style="width: 60%;"></div>' +
+      '</div>';
     resultsEl.append(card);
   }
 }
@@ -304,9 +222,19 @@ async function loadListings() {
   if (data.length === 0) {
     const filtered = query !== '' || filters.category !== 'All' || filtersActive();
     if (filtered) {
-      showMessageState('No items match your search.', 'Clear search and filters', resetAll);
+      showMessageState('No items match this search or filter.', 'Clear filters', () => {
+        searchEl.value = '';
+        filters.category = 'All';
+        filters.maxPrice = null;
+        filters.sort = 'newest';
+        if (priceInput) priceInput.value = '';
+        if (sortSelect) sortSelect.value = 'newest';
+        syncChips();
+        syncFilterUI();
+        loadListings();
+      });
     } else {
-      showMessageState('No items for sale yet. Check back soon.');
+      showMessageState('No items are listed yet. Check back soon.', null, null);
     }
     return;
   }
@@ -317,20 +245,20 @@ async function loadListings() {
   }
 }
 
-/* ---------- Start ---------- */
-
 searchEl.addEventListener('input', () => {
   if (!ready) return;
   clearTimeout(searchTimer);
   searchTimer = setTimeout(loadListings, 250);
 });
 
+if (filterBtn) filterBtn.addEventListener('click', togglePanel);
+
 async function init() {
-  document.body.classList.add('market-wide');
   buildChips();
   buildPanel();
   restoreFilters();
   syncChips();
+  syncFilterUI();
 
   const session = window.marketSession
     ? await window.marketSession
@@ -338,11 +266,8 @@ async function init() {
   sessionUser = session.user;
   sessionProfile = session.profile;
 
-  renderGreeting();
-  renderQuick();
-
   ready = true;
-  await loadListings();
+  loadListings();
 }
 
 init();

@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
   const header = document.getElementById('site-header');
   if (!header) return;
 
@@ -8,17 +8,27 @@
     '<div class="header-top">',
     '  <a class="brand" href="index.html" aria-label="Campus Market home">',
     '    <span class="brand-mark" aria-hidden="true">',
-    '      <svg viewBox="0 0 48 48" fill="none" stroke="#F7F7F8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">',
-    '        <g transform="translate(-64 -38)">',
-    '          <path d="M81.5 55.58h13c1.2 0 2.17.97 2.17 2.17v10.83c0 1.2-.97 2.17-2.17 2.17h-13c-1.2 0-2.17-.97-2.17-2.17V57.75c0-1.2.97-2.17 2.17-2.17z"/>',
-    '          <path d="M83.67 56.67V54.5a4.33 4.33 0 0 1 8.66 0v2.17"/>',
-    '        </g>',
+    '      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">',
+    '        <path d="M6 8V6a6 6 0 1 1 12 0v2"/>',
+    '        <path d="M3 8h18l-1 13H4L3 8Z"/>',
     '      </svg>',
     '    </span>',
-    '    <span class="brand-name">Campus Market</span>',
+    '    <span class="brand-text">',
+    '      <span class="brand-name">Campus Market</span>',
+    '      <span class="brand-tagline">Buy and sell on campus</span>',
+    '    </span>',
     '  </a>',
-    '  <div id="user-bar" class="user-bar" aria-live="polite">',
-    '    <span class="muted">Loading…</span>',
+    '  <div class="header-actions">',
+    '    <button id="filter-btn" class="icon-btn gear-btn" type="button" aria-label="Filters and settings" aria-expanded="false" aria-controls="filter-panel">',
+    '      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
+    '        <circle cx="12" cy="12" r="3"/>',
+    '        <path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-1.5-2.6-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6h-3l-.3 2.6a7 7 0 0 0-1.7 1l-2.4-1-1.5 2.6L5.1 11a7 7 0 0 0 0 2l-2.1 1.6 1.5 2.6 2.4-1a7 7 0 0 0 1.7 1l.3 2.6h3l.3-2.6a7 7 0 0 0 1.7-1l2.4 1 1.5-2.6L18.9 13a7 7 0 0 0 .1-1Z"/>',
+    '      </svg>',
+    '      <span class="filter-flag" hidden></span>',
+    '    </button>',
+    '    <div id="user-bar" class="user-bar" aria-live="polite">',
+    '      <span class="muted">Loading…</span>',
+    '    </div>',
     '  </div>',
     '</div>',
     '<nav class="site-nav" aria-label="Main navigation"></nav>'
@@ -26,6 +36,11 @@
 
   const nav = header.querySelector('.site-nav');
   const userBar = header.querySelector('#user-bar');
+  const gearBtn = header.querySelector('#filter-btn');
+  const filterPanel = document.getElementById('filter-panel');
+  if (!filterPanel && gearBtn) {
+    gearBtn.hidden = true;
+  }
 
   const bottomNav = document.createElement('nav');
   bottomNav.className = 'bottom-nav';
@@ -35,14 +50,15 @@
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const ICONS = {
-    market: ['M3 9l1.5-5h15L21 9', 'M4 9v11h16V9', 'M9 20v-6h6v6'],
-    orders: ['M6 3h12v18l-3-2-3 2-3-2-3 2z', 'M9 8h6', 'M9 12h6'],
+    market: ['M3 10.5 12 3l9 7.5', 'M5 9.5V21h14V9.5', 'M9 21v-6h6v6'],
+    orders: ['M6 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2', 'M3 7h18v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z', 'M16 11a4 4 0 0 1-8 0'],
     sell: ['M12 5v14', 'M5 12h14'],
     items: ['M3 7l9-4 9 4-9 4z', 'M3 7v10l9 4 9-4V7', 'M12 11v10'],
     inbox: ['M3 13l3-8h12l3 8', 'M3 13v6h18v-6', 'M3 13h5l1 3h6l1-3h5'],
     delivery: ['M3 7h11v9H3z', 'M14 10h4l3 3v3h-7', 'M7 19h2', 'M16 19h2'],
     clock: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18', 'M12 7v5l3 2'],
-    shield: ['M12 3 19 6v5.5c0 4.6-3.2 7.8-7 9.5-3.8-1.7-7-4.9-7-9.5V6l7-3z', 'm9 12 2 2 4-4']
+    shield: ['M12 3 19 6v5.5c0 4.6-3.2 7.8-7 9.5-3.8-1.7-7-4.9-7-9.5V6l7-3z', 'm9 12 2 2 4-4'],
+    profile: ['M20 21a8 8 0 0 0-16 0', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8']
   };
 
   function icon(name) {
@@ -80,6 +96,16 @@
     bottomNav.append(tab);
   }
 
+  function addBottomOnly(href, text, iconName, active) {
+    const tab = document.createElement('a');
+    tab.href = href;
+    if (active) tab.setAttribute('aria-current', 'page');
+    const label = document.createElement('span');
+    label.textContent = text;
+    tab.append(icon(iconName), label);
+    bottomNav.append(tab);
+  }
+
   function render(user, profile) {
     const role = profile ? profile.role : null;
     const pending = profile && profile.role === 'buyer' && profile.requested_role
@@ -89,24 +115,43 @@
     nav.textContent = '';
     bottomNav.textContent = '';
 
-    addNavLink('index.html', 'Market', 'market');
+    // Desktop top nav keeps useful links.
+    addNavLink('index.html', 'Market', 'market', 'Market');
     if (role === 'buyer') addNavLink('my-orders.html', 'My orders', 'orders', 'Orders');
-    if (pending) addNavLink('pending.html', 'Approval', 'clock');
+    if (pending) addNavLink('pending.html', 'Approval', 'clock', 'Approval');
     if (role === 'seller') {
       addNavLink('sell.html', 'Sell an item', 'sell', 'Sell');
       addNavLink('my-listings.html', 'My items', 'items', 'Items');
-      addNavLink('seller-orders.html', 'Orders', 'inbox');
-      addNavLink('seller-deliveries.html', 'Deliveries', 'delivery');
+      addNavLink('seller-orders.html', 'Orders', 'inbox', 'Orders');
+      addNavLink('seller-deliveries.html', 'Deliveries', 'delivery', 'Delivery');
     }
-    if (role === 'rider') addNavLink('rider.html', 'Deliveries', 'delivery');
-    if (role === 'admin') addNavLink('admin.html', 'Admin', 'shield');
+    if (role === 'rider') addNavLink('rider.html', 'Deliveries', 'delivery', 'Delivery');
+    if (role === 'admin') addNavLink('admin.html', 'Admin', 'shield', 'Admin');
+
+    // Mobile bottom nav: fixed set per spec.
+    bottomNav.textContent = '';
+    addBottomOnly('index.html', 'Market', 'market', currentPage === 'index.html');
+
+    const sellHref = (role === 'seller') ? 'sell.html' : 'login.html';
+    addBottomOnly(sellHref, 'Sell', 'sell', currentPage === 'sell.html');
+
+    const ordersHref = user ? (role === 'seller' ? 'seller-orders.html' : 'my-orders.html') : 'login.html';
+    const ordersActive = currentPage === 'my-orders.html' || currentPage === 'seller-orders.html';
+    addBottomOnly(ordersHref, 'Orders', 'orders', ordersActive);
+
+    const profileHref = user ? (role === 'seller' ? 'my-listings.html' : 'my-orders.html') : 'login.html';
+    const profileActive = currentPage === 'login.html' || currentPage === 'pending.html';
+    addBottomOnly(profileHref, 'Profile', 'profile', profileActive && !user ? true : currentPage === 'login.html');
+
+    // When logged in, highlight Profile only on an actual profile-like destination; avoid false highlight.
+    if (user) {
+      bottomNav.lastElementChild.setAttribute('aria-current', currentPage === 'my-listings.html' && role === 'seller' ? 'page' : (currentPage === 'my-orders.html' && role !== 'seller' ? 'page' : 'false'));
+      if (bottomNav.lastElementChild.getAttribute('aria-current') === 'false') bottomNav.lastElementChild.removeAttribute('aria-current');
+    }
 
     userBar.textContent = '';
 
     if (!user) {
-      const hint = document.createElement('span');
-      hint.className = 'user-hint';
-      hint.textContent = 'Buy and sell on campus';
       const loginBtn = document.createElement('button');
       loginBtn.type = 'button';
       loginBtn.className = 'header-login-btn';
@@ -114,7 +159,7 @@
       loginBtn.addEventListener('click', () => {
         window.location.href = 'login.html';
       });
-      userBar.append(hint, loginBtn);
+      userBar.append(loginBtn);
       return;
     }
 

@@ -1,4 +1,4 @@
-/* Shared product card rendering for the market page and seller page. */
+﻿/* Shared product card rendering for the market page and seller page. */
 
 const PHOTO_BASE = SB_URL + '/storage/v1/object/public/listing-photos/';
 
@@ -316,13 +316,11 @@ function buildProduct(item, ctx) {
     action.append(orderToggleEl);
     body.append(action, orderControlsEl);
   } else if (!ctx.sessionProfile) {
-    const hint = document.createElement('p');
-    hint.className = 'muted product-meta';
     const link = document.createElement('a');
+    link.className = 'login-to-order';
     link.href = 'login.html';
-    link.textContent = 'Log in';
-    hint.append(link, ' to order');
-    action.append(hint);
+    link.textContent = 'Log in to order';
+    action.append(link);
     body.append(action);
   } else {
     body.append(action);
@@ -368,3 +366,4 @@ function buildProduct(item, ctx) {
   card.append(body);
   return card;
 }
+
