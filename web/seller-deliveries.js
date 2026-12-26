@@ -158,18 +158,32 @@ async function loadReady() {
 }
 
 async function loadMine() {
-  const { data, error } = await sb.from('orders')
-    .select('id, quantity, status, delivery_address, listings(title), profiles!orders_buyer_id_fkey(name)')
-    .eq('rider_id', sellerId)
-    .order('created_at', { ascending: false })
-    .limit(20);
+  const cols = 'id, quantity, status, delivery_address, listings(title), profiles!orders_buyer_id_fkey(name)';
+  const [activeRes, doneRes] = await Promise.all([
+    sb.from('orders')
+      .select(cols)
+      .eq('rider_id', sellerId)
+      .in('status', ['accepted', 'picked_up'])
+      .order('created_at', { ascending: true }),
+    sb.from('orders')
+      .select(cols)
+      .eq('rider_id', sellerId)
+      .eq('status', 'delivered')
+      .order('created_at', { ascending: false })
+      .limit(20)
+  ]);
 
   mineEl.textContent = '';
 
-  if (error || !data) { mineEl.textContent = 'Could not load your deliveries.'; return; }
-  if (data.length === 0) { mineEl.textContent = 'You are not delivering any orders yet.'; return; }
+  if (activeRes.error || doneRes.error || !activeRes.data || !doneRes.data) {
+    mineEl.textContent = 'Could not load your deliveries.';
+    return;
+  }
 
-  for (const order of data) mineEl.append(buildDelivery(order));
+  const all = [...activeRes.data, ...doneRes.data];
+  if (all.length === 0) { mineEl.textContent = 'You are not delivering any orders yet.'; return; }
+
+  for (const order of all) mineEl.append(buildDelivery(order));
 }
 
 async function loadAll() {
@@ -177,16 +191,16 @@ async function loadAll() {
 }
 
 async function init() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) {
+  const session = window.marketSession
+    ? await window.marketSession
+    : { user: null, profile: null };
+
+  if (!session.user) {
     window.location.href = 'login.html';
     return;
   }
 
-  const { data: profile } = await sb.from('profiles')
-    .select('role').eq('id', session.user.id).maybeSingle();
-
-  if (!profile || profile.role !== 'seller') {
+  if (!session.profile || session.profile.role !== 'seller') {
     window.location.href = 'index.html';
     return;
   }

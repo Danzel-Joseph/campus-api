@@ -11,16 +11,16 @@ document.getElementById('refresh-btn').addEventListener('click', () => {
 });
 
 async function init() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) {
+  const session = window.marketSession
+    ? await window.marketSession
+    : { user: null, profile: null };
+
+  if (!session.user) {
     window.location.href = 'login.html';
     return;
   }
 
-  const { data: profile } = await sb.from('profiles')
-    .select('name, role, requested_role')
-    .eq('id', session.user.id)
-    .maybeSingle();
+  const profile = session.profile;
 
   if (!profile || profile.role !== 'buyer' || !profile.requested_role) {
     window.location.href = 'index.html';

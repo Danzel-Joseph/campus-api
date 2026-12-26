@@ -25,6 +25,15 @@ function buildJob(job) {
   details.className = 'muted';
   details.textContent = 'Quantity: ' + job.quantity + ' · Pick up from: ' + job.seller_name;
 
+  card.append(title, details);
+
+  if (job.delivery_address) {
+    const where = document.createElement('div');
+    where.className = 'order-total';
+    where.textContent = 'Deliver to: ' + job.delivery_address;
+    card.append(where);
+  }
+
   const time = document.createElement('div');
   time.className = 'muted';
   time.textContent = 'Ordered ' + when(job.created_at);
@@ -49,7 +58,7 @@ function buildJob(job) {
     await loadAll();
   });
 
-  card.append(title, details, time, btn);
+  card.append(time, btn);
   return card;
 }
 
@@ -149,18 +158,32 @@ async function loadJobs() {
 }
 
 async function loadMine() {
-  const { data, error } = await sb.from('orders')
-    .select('id, quantity, status, delivery_address, listings(title), profiles!orders_buyer_id_fkey(name)')
-    .eq('rider_id', riderId)
-    .order('created_at', { ascending: false })
-    .limit(20);
+  const cols = 'id, quantity, status, delivery_address, listings(title), profiles!orders_buyer_id_fkey(name)';
+  const [activeRes, doneRes] = await Promise.all([
+    sb.from('orders')
+      .select(cols)
+      .eq('rider_id', riderId)
+      .in('status', ['accepted', 'picked_up'])
+      .order('created_at', { ascending: true }),
+    sb.from('orders')
+      .select(cols)
+      .eq('rider_id', riderId)
+      .eq('status', 'delivered')
+      .order('created_at', { ascending: false })
+      .limit(20)
+  ]);
 
   mineEl.textContent = '';
 
-  if (error || !data) { mineEl.textContent = 'Could not load your deliveries.'; return; }
-  if (data.length === 0) { mineEl.textContent = 'You have not taken any deliveries yet.'; return; }
+  if (activeRes.error || doneRes.error || !activeRes.data || !doneRes.data) {
+    mineEl.textContent = 'Could not load your deliveries.';
+    return;
+  }
 
-  for (const order of data) mineEl.append(buildDelivery(order));
+  const all = [...activeRes.data, ...doneRes.data];
+  if (all.length === 0) { mineEl.textContent = 'You have not taken any deliveries yet.'; return; }
+
+  for (const order of all) mineEl.append(buildDelivery(order));
 }
 
 async function loadAll() {
@@ -168,16 +191,16 @@ async function loadAll() {
 }
 
 async function init() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) {
+  const session = window.marketSession
+    ? await window.marketSession
+    : { user: null, profile: null };
+
+  if (!session.user) {
     window.location.href = 'login.html';
     return;
   }
 
-  const { data: profile } = await sb.from('profiles')
-    .select('role').eq('id', session.user.id).maybeSingle();
-
-  if (!profile || profile.role !== 'rider') {
+  if (!session.profile || session.profile.role !== 'rider') {
     window.location.href = 'index.html';
     return;
   }

@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0E0E11">
   <title>Sell an item - Campus Market</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -12,6 +14,15 @@
   <h1>Sell an item</h1>
   <form id="sell-form" hidden>
     <input id="title" placeholder="Item name (e.g. Jollof and chicken)" required maxlength="80" autocomplete="off">
+    <select id="category" aria-label="Category" required>
+      <option value="Food">Food</option>
+      <option value="Drinks">Drinks</option>
+      <option value="Books">Books</option>
+      <option value="Electronics">Electronics</option>
+      <option value="Fashion">Fashion</option>
+      <option value="Services">Services</option>
+      <option value="Other" selected>Other</option>
+    </select>
     <input id="price" type="number" placeholder="Price in GHS" min="0.01" step="0.01" required>
     <input id="stock" type="number" placeholder="How many do you have?" min="1" step="1" required>
     <p class="muted">Photo (optional, JPG, PNG or WebP, under 2 MB)</p>

@@ -11,6 +11,7 @@ const messageEl = document.getElementById('message');
 const passwordEl = document.getElementById('password');
 const eyeBtn = document.getElementById('toggle-password');
 const forgotEl = document.getElementById('forgot');
+const rememberEl = document.getElementById('remember');
 
 let isSignUp = false;
 
@@ -66,33 +67,65 @@ forgotEl.addEventListener('click', (e) => {
   showMessage('Password reset is coming soon.', false);
 });
 
+for (const link of document.querySelectorAll('.lg-nav a[href="#"], .lg-footer a[href="#"]')) {
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    showMessage(link.textContent.trim() + ' page is coming soon.', false);
+  });
+}
+
+function applyRememberPreference() {
+  if (rememberEl && !rememberEl.checked) {
+    window.sessionStorage.setItem(REMEMBER_KEY, '1');
+  } else {
+    window.sessionStorage.removeItem(REMEMBER_KEY);
+  }
+}
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = document.getElementById('email').value.trim();
   const password = passwordEl.value;
   submitBtn.disabled = true;
   showMessage('Please wait...', false);
+  applyRememberPreference();
 
   if (isSignUp) {
     const name = document.getElementById('name').value.trim();
     const wanted = document.getElementById('role').value;
+    const requestedRole = wanted === 'buyer' ? null : wanted;
     if (!name) { fail('Please enter your name.'); return; }
 
-    const { data, error } = await sb.auth.signUp({ email, password });
-    if (error) { fail(error.message); return; }
-    if (!data.session) { fail('Check your email to confirm your account, then log in.'); return; }
-
-    const { error: profileError } = await sb.from('profiles').insert({
-      id: data.user.id,
-      name,
-      role: 'buyer',
-      requested_role: wanted === 'buyer' ? null : wanted
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password,
+      options: { data: { name, requested_role: requestedRole } }
     });
-
-    if (profileError) {
-      await sb.auth.signOut();
-      fail('We could not finish creating your profile: ' + profileError.message);
+    if (error) { fail(error.message); return; }
+    if (!data.session) {
+      showMessage('Check your email to confirm your account, then log in.', false);
+      submitBtn.disabled = false;
       return;
+    }
+
+    const { data: existing } = await sb.from('profiles')
+      .select('id')
+      .eq('id', data.user.id)
+      .maybeSingle();
+
+    if (!existing) {
+      const { error: profileError } = await sb.from('profiles').insert({
+        id: data.user.id,
+        name,
+        role: 'buyer',
+        requested_role: requestedRole
+      });
+
+      if (profileError && profileError.code !== '23505') {
+        await sb.auth.signOut();
+        fail('We could not finish creating your profile: ' + profileError.message);
+        return;
+      }
     }
 
     window.location.href = wanted === 'buyer' ? 'index.html' : 'pending.html';

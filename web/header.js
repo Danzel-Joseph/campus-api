@@ -96,6 +96,7 @@
       addNavLink('sell.html', 'Sell an item', 'sell', 'Sell');
       addNavLink('my-listings.html', 'My items', 'items', 'Items');
       addNavLink('seller-orders.html', 'Orders', 'inbox');
+      addNavLink('seller-deliveries.html', 'Deliveries', 'delivery');
     }
     if (role === 'rider') addNavLink('rider.html', 'Deliveries', 'delivery');
     if (!user) addNavLink('login.html', 'Log in', 'login');

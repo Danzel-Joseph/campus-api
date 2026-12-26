@@ -26,11 +26,13 @@ function buildProgress(order) {
   const wrap = document.createElement('div');
   wrap.className = 'progress';
 
-  if (order.status === 'rejected') {
-    const rejected = document.createElement('div');
-    rejected.className = 'progress-rejected';
-    rejected.textContent = 'The seller could not accept this order.';
-    wrap.append(rejected);
+  if (order.status === 'rejected' || order.status === 'cancelled') {
+    const ended = document.createElement('div');
+    ended.className = 'progress-rejected';
+    ended.textContent = order.status === 'cancelled'
+      ? 'You cancelled this order.'
+      : 'The seller could not accept this order.';
+    wrap.append(ended);
     return wrap;
   }
 
@@ -82,7 +84,7 @@ function buildCard(order) {
 
   card.append(title, details, totalEl);
 
-  if (order.status !== 'rejected') {
+  if (order.status !== 'rejected' && order.status !== 'cancelled') {
     const payment = document.createElement('div');
     payment.className = 'muted';
     payment.textContent = 'Payment: pay on delivery';
@@ -107,6 +109,26 @@ function buildCard(order) {
   card.append(status);
   card.append(buildProgress(order));
 
+  if (order.status === 'placed') {
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'secondary';
+    cancelBtn.textContent = 'Cancel order';
+    cancelBtn.addEventListener('click', async () => {
+      if (!confirm('Cancel this order?')) return;
+      cancelBtn.disabled = true;
+      const { data, error } = await sb.rpc('cancel_order', { p_order_id: order.id });
+      if (error) {
+        say('Could not cancel order: ' + error.message, true);
+        cancelBtn.disabled = false;
+        return;
+      }
+      say(data ? 'Order cancelled.' : 'This order can no longer be cancelled.', !data);
+      await loadOrders();
+    });
+    card.append(cancelBtn);
+  }
+
   const code = readCode(order);
   if (code && (order.status === 'accepted' || order.status === 'picked_up')) {
     const box = document.createElement('div');
@@ -126,26 +148,12 @@ function buildCard(order) {
   return card;
 }
 
-async function init() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) {
-    window.location.href = 'login.html';
-    return;
-  }
+let buyerId = null;
 
-  const { data: profile } = await sb.from('profiles')
-    .select('role').eq('id', session.user.id).maybeSingle();
-
-  if (!profile || profile.role !== 'buyer') {
-    window.location.href = 'index.html';
-    return;
-  }
-
-  say('', false);
-
+async function loadOrders() {
   const { data, error } = await sb.from('orders')
     .select('id, quantity, unit_price_ghs, status, delivery_method, delivery_address, created_at, listings(title), rider:profiles!orders_rider_id_fkey(name), order_codes(code)')
-    .eq('buyer_id', session.user.id)
+    .eq('buyer_id', buyerId)
     .order('created_at', { ascending: false });
 
   ordersEl.textContent = '';
@@ -157,6 +165,26 @@ async function init() {
   }
 
   for (const order of data) ordersEl.append(buildCard(order));
+}
+
+async function init() {
+  const session = window.marketSession
+    ? await window.marketSession
+    : { user: null, profile: null };
+
+  if (!session.user) {
+    window.location.href = 'login.html';
+    return;
+  }
+
+  if (!session.profile || session.profile.role !== 'buyer') {
+    window.location.href = 'index.html';
+    return;
+  }
+
+  buyerId = session.user.id;
+  say('', false);
+  await loadOrders();
 }
 
 init();

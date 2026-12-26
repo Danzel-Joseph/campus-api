@@ -84,7 +84,8 @@ function quickItems() {
     return [
       ['sell.html', 'Sell an item', 'sell'],
       ['my-listings.html', 'My items', 'items'],
-      ['seller-orders.html', 'Orders', 'inbox']
+      ['seller-orders.html', 'Orders', 'inbox'],
+      ['seller-deliveries.html', 'Deliveries', 'delivery']
     ];
   }
   if (role === 'rider') return [['rider.html', 'Deliveries', 'delivery']];
@@ -244,6 +245,16 @@ function orderControls(item) {
   btn.type = 'button';
   btn.textContent = 'Place order';
 
+  const totalEl = document.createElement('p');
+  totalEl.className = 'order-total order-message';
+  function updateTotal() {
+    const q = Number(qty.value);
+    const valid = Number.isInteger(q) && q >= 1 ? q : 1;
+    totalEl.textContent = 'Total: GHS ' + (Number(item.price_ghs) * valid).toFixed(2);
+  }
+  updateTotal();
+  qty.addEventListener('input', updateTotal);
+
   const payNote = document.createElement('p');
   payNote.className = 'muted order-message';
   payNote.textContent = 'Pay on delivery: cash or Mobile Money when your item arrives.';
@@ -286,11 +297,13 @@ function orderControls(item) {
       return;
     }
 
+    address.value = '';
     qty.value = '1';
+    updateTotal();
     showOrderMessage(status, 'Order placed! Track it in My orders.', false);
   });
 
-  wrap.append(address, qty, btn, payNote, status);
+  wrap.append(address, qty, btn, totalEl, payNote, status);
   return wrap;
 }
 
@@ -310,7 +323,7 @@ function productPhoto(item) {
   } else {
     const empty = document.createElement('div');
     empty.className = 'product-photo-empty';
-    empty.textContent = item.title.trim().charAt(0).toUpperCase();
+    empty.textContent = (item.title || '?').trim().charAt(0).toUpperCase() || '?';
     box.append(empty);
   }
 

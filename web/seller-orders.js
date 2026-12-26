@@ -77,7 +77,34 @@ function buildCard(order) {
   status.className = 'status status-' + order.status;
   status.textContent = order.status.replace('_', ' ');
 
-  card.append(title, details, totalEl, status);
+  card.append(title, details, totalEl);
+
+  if (order.delivery_address) {
+    const where = document.createElement('div');
+    where.className = 'muted';
+    where.textContent = 'Deliver to: ' + order.delivery_address;
+    card.append(where);
+  }
+
+  if (order.rider && order.rider.name) {
+    const who = document.createElement('div');
+    who.className = 'muted';
+    const prefix = order.delivery_method === 'self' ? 'You are delivering: ' : 'Rider: ';
+    who.textContent = prefix + order.rider.name;
+    card.append(who);
+  }
+
+  card.append(status);
+
+  if (order.status === 'accepted' && !order.rider_id && order.delivery_address) {
+    const hint = document.createElement('p');
+    hint.className = 'muted';
+    const link = document.createElement('a');
+    link.href = 'seller-deliveries.html';
+    link.textContent = 'Deliver it yourself';
+    hint.append('Waiting for a rider, or ', link, '.');
+    card.append(hint);
+  }
 
   if (order.status === 'placed') {
     const actions = document.createElement('div');
@@ -105,19 +132,9 @@ function buildCard(order) {
 async function loadOrders(userId) {
   ordersEl.textContent = '';
 
-  const { data: mine, error: mineError } = await sb.from('listings')
-    .select('id')
-    .eq('seller_id', userId);
-
-  if (mineError || !mine) { say('Could not load your listings.', true); return; }
-  if (mine.length === 0) {
-    ordersEl.textContent = 'You have no listings yet. Post an item to start receiving orders.';
-    return;
-  }
-
   const { data, error } = await sb.from('orders')
-    .select('id, quantity, unit_price_ghs, status, created_at, listings(title), profiles!orders_buyer_id_fkey(name)')
-    .in('listing_id', mine.map((listing) => listing.id))
+    .select('id, quantity, unit_price_ghs, status, delivery_address, delivery_method, rider_id, created_at, listings!inner(title, seller_id), profiles!orders_buyer_id_fkey(name), rider:profiles!orders_rider_id_fkey(name)')
+    .eq('listings.seller_id', userId)
     .order('created_at', { ascending: false });
 
   if (error) { say('Could not load incoming orders: ' + error.message, true); return; }
@@ -131,16 +148,16 @@ async function loadOrders(userId) {
 }
 
 async function init() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) {
+  const session = window.marketSession
+    ? await window.marketSession
+    : { user: null, profile: null };
+
+  if (!session.user) {
     window.location.href = 'login.html';
     return;
   }
 
-  const { data: profile } = await sb.from('profiles')
-    .select('role').eq('id', session.user.id).maybeSingle();
-
-  if (!profile || profile.role !== 'seller') {
+  if (!session.profile || session.profile.role !== 'seller') {
     window.location.href = 'index.html';
     return;
   }
