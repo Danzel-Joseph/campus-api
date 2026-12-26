@@ -186,10 +186,15 @@ select:focus-visible {
   color: var(--color-muted);
 }
 
-.gear-btn {
+button.icon-btn.gear-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
   width: 44px;
   min-width: 44px;
   height: 44px;
+  min-height: 44px;
   padding: 0;
   color: var(--color-muted);
   background: var(--color-surface);
@@ -197,7 +202,14 @@ select:focus-visible {
   border-radius: 12px;
 }
 
-.gear-btn:hover:not(:disabled) {
+button.icon-btn.gear-btn svg {
+  display: block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+button.icon-btn.gear-btn:hover:not(:disabled) {
   color: var(--color-text);
   background: var(--color-surface-2);
   border-color: var(--color-border-hover);
@@ -230,9 +242,9 @@ select:focus-visible {
 }
 
 button.header-login-btn {
-  min-height: 36px;
+  min-height: 44px;
   margin-left: auto;
-  padding: 6px 16px;
+  padding: 10px 16px;
   font-size: 0.85rem;
   white-space: nowrap;
 }
