@@ -36,15 +36,24 @@ revoke all on public.order_codes from anon, authenticated;
 grant select (order_id, code) on public.order_codes to authenticated;
 
 -- 4. Make a code automatically for every new order
-create function public.create_order_code()
+create or replace function public.create_order_code()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  b bytea;
+  n bigint;
 begin
+  b := pg_catalog.decode(pg_catalog.replace(pg_catalog.gen_random_uuid()::text, '-', ''), 'hex');
+  n := (pg_catalog.get_byte(b, 0)::bigint << 24)
+     | (pg_catalog.get_byte(b, 1)::bigint << 16)
+     | (pg_catalog.get_byte(b, 2)::bigint << 8)
+     | pg_catalog.get_byte(b, 3)::bigint;
+
   insert into public.order_codes (order_id, code)
-  values (new.id, lpad(floor(random() * 10000)::int::text, 4, '0'));
+  values (new.id, pg_catalog.lpad((n % 10000)::text, 4, '0'));
   return new;
 end;
 $$;
@@ -153,7 +162,7 @@ as $$
   order by o.created_at;
 $$;
 
-create function public.claim_order(p_order_id bigint)
+create or replace function public.claim_order(p_order_id bigint)
 returns boolean
 language plpgsql
 security definer

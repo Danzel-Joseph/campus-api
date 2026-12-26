@@ -34,6 +34,9 @@ begin
 end;
 $$;
 
+revoke all on function public.claim_order(bigint) from public, anon;
+grant execute on function public.claim_order(bigint) to authenticated;
+
 -- A seller takes his own accepted order
 create or replace function public.self_deliver(p_order_id bigint)
 returns boolean
@@ -42,6 +45,13 @@ security definer
 set search_path = ''
 as $$
 begin
+  if not exists (
+    select 1 from public.profiles
+    where id = (select auth.uid()) and role = 'seller'
+  ) then
+    raise exception 'Only sellers can self-deliver orders';
+  end if;
+
   update public.orders o
     set rider_id = (select auth.uid()),
         delivery_method = 'self'
@@ -57,5 +67,5 @@ begin
 end;
 $$;
 
-revoke execute on function public.self_deliver(bigint) from public, anon;
+revoke all on function public.self_deliver(bigint) from public, anon;
 grant execute on function public.self_deliver(bigint) to authenticated;

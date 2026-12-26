@@ -22,8 +22,10 @@ Before this, I built an earlier backend with Node.js, Express and SQL Server.
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. Open the SQL Editor.
-3. Run the files in the `db/` folder one at a time, in number order.
-4. Add your project URL and public `anon` key to the web app.
+3. Run the files in the `db/` folder one at a time, in number order (`001` through `012`).
+4. Copy `web/supabase.example.js` to `web/supabase.js` (or update `web/supabase.js`) with your project URL and public publishable/`anon` key.
+
+If you already have an existing database from before these fixes, run `db/012_fixes_and_storage.sql` on its own.
 
 Keep the `service_role` key out of the code.
 
