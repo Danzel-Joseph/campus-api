@@ -5,6 +5,11 @@ const express = require('express');
 const sql = require('mssql');
 const path = require('path');
 
+if (!process.env.JWT_SECRET) {
+  console.error('JWT_SECRET environment variable is required');
+  process.exit(1);
+}
+
 const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'web')));
@@ -16,6 +21,17 @@ const config = {
   database: process.env.DB_NAME,
   options: { trustServerCertificate: true }
 };
+
+let poolPromise = null;
+function getPool() {
+  if (!poolPromise) {
+    poolPromise = new sql.ConnectionPool(config).connect().catch((err) => {
+      poolPromise = null;
+      throw err;
+    });
+  }
+  return poolPromise;
+}
 
 function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
@@ -43,8 +59,8 @@ function requireRole(role) {
 
 app.get('/listings', async (req, res) => {
   try {
-    const search = req.query.search || '';
-    const pool = await sql.connect(config);
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const pool = await getPool();
     const result = await pool.request()
       .input('search', sql.VarChar, `%${search}%`)
       .query(`
@@ -62,21 +78,21 @@ app.get('/listings', async (req, res) => {
 
 app.post('/listings', requireAuth, requireRole('seller'), async (req, res) => {
   try {
-    const { title, price_ghs, stock } = req.body;
+    const { title, price_ghs, stock } = req.body || {};
     const price = Number(price_ghs);
     const quantity = stock == null ? 1 : Number(stock);
 
-    if (!title || typeof title !== 'string' || !title.trim()) {
+    if (typeof title !== 'string' || !title.trim()) {
       return res.status(400).json({ error: 'title is required' });
     }
-    if (!Number.isFinite(price) || price < 0) {
-      return res.status(400).json({ error: 'price_ghs must be a number of 0 or more' });
+    if (!Number.isFinite(price) || price <= 0) {
+      return res.status(400).json({ error: 'price_ghs must be a number above 0' });
     }
     if (!Number.isInteger(quantity) || quantity < 0) {
       return res.status(400).json({ error: 'stock must be a whole number of 0 or more' });
     }
 
-    const pool = await sql.connect(config);
+    const pool = await getPool();
     const result = await pool.request()
       .input('seller_id', sql.Int, req.user.id)
       .input('title', sql.VarChar(150), title.trim())
@@ -95,14 +111,20 @@ app.post('/listings', requireAuth, requireRole('seller'), async (req, res) => {
   }
 });
 
-
 app.post('/register', async (req, res) => {
   try {
-    const { phone, name, role, password } = req.body;
+    const { phone, name, role, password } = req.body || {};
 
-    if (!phone || !name || !role || !password) {
+    if (
+      typeof phone !== 'string' || !phone.trim() ||
+      typeof name !== 'string' || !name.trim() ||
+      typeof role !== 'string' ||
+      typeof password !== 'string'
+    ) {
       return res.status(400).json({ error: 'phone, name, role and password are required' });
     }
+    const cleanPhone = phone.trim();
+    const cleanName = name.trim();
     if (!['buyer', 'seller', 'rider'].includes(role)) {
       return res.status(400).json({ error: 'role must be buyer, seller or rider' });
     }
@@ -112,10 +134,10 @@ app.post('/register', async (req, res) => {
 
     const hash = await bcrypt.hash(password, 10);
 
-    const pool = await sql.connect(config);
+    const pool = await getPool();
     const result = await pool.request()
-      .input('phone', sql.VarChar(15), phone)
-      .input('name', sql.VarChar(100), name)
+      .input('phone', sql.VarChar(15), cleanPhone)
+      .input('name', sql.VarChar(100), cleanName)
       .input('role', sql.VarChar(10), role)
       .input('hash', sql.VarChar(100), hash)
       .query(`
@@ -124,7 +146,7 @@ app.post('/register', async (req, res) => {
         VALUES (@phone, @name, @role, @hash)
       `);
 
-    res.status(201).json({ id: result.recordset[0].id, name, role });
+    res.status(201).json({ id: result.recordset[0].id, name: cleanName, role });
   } catch (err) {
     if (err.number === 2627 || err.number === 2601) {
       return res.status(409).json({ error: 'That phone number is already registered' });
@@ -134,18 +156,17 @@ app.post('/register', async (req, res) => {
   }
 });
 
-
 app.post('/login', async (req, res) => {
   try {
-    const { phone, password } = req.body;
+    const { phone, password } = req.body || {};
 
-    if (!phone || !password) {
+    if (typeof phone !== 'string' || !phone.trim() || typeof password !== 'string' || !password) {
       return res.status(400).json({ error: 'phone and password are required' });
     }
 
-    const pool = await sql.connect(config);
+    const pool = await getPool();
     const result = await pool.request()
-      .input('phone', sql.VarChar(15), phone)
+      .input('phone', sql.VarChar(15), phone.trim())
       .query('SELECT id, name, role, password_hash FROM users WHERE phone = @phone');
 
     const user = result.recordset[0];
@@ -168,8 +189,6 @@ app.post('/login', async (req, res) => {
     res.status(500).json({ error: 'Database error' });
   }
 });
-
-
 
 const port = Number(process.env.PORT) || 3000;
 app.listen(port, () => console.log(`API running on http://localhost:${port}`));
