@@ -1166,7 +1166,31 @@ button.report-btn:disabled {
   }
 }
 
-/* ---------- Market page ---------- */
+/* ---------- Market and seller pages ---------- */
+
+.seller-head { margin: 4px 0 16px; }
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 10px;
+  color: var(--color-primary-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-link:hover { text-decoration: underline; }
+
+.seller-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 2px;
+}
+
+.seller-link:hover { color: var(--color-primary-ink); }
+
+.product-card.is-clickable { cursor: pointer; }
 
 .market-head { margin: 4px 0 16px; }
 
