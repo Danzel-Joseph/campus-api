@@ -190,6 +190,14 @@ select:focus-visible {
   color: var(--color-danger-text);
 }
 
+button.header-login-btn {
+  min-height: 36px;
+  margin-left: auto;
+  padding: 6px 16px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
 .site-nav {
   display: flex;
   align-items: center;
