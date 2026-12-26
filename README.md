@@ -22,10 +22,10 @@ Before this, I built an earlier backend with Node.js, Express and SQL Server.
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. Open the SQL Editor.
-3. Run the files in the `db/` folder one at a time, in number order (`001` through `012`).
+3. Run the files in the `db/` folder one at a time, in number order (`001` through `013`).
 4. Copy `web/supabase.example.js` to `web/supabase.js` (or update `web/supabase.js`) with your project URL and public publishable/`anon` key.
 
-If you already have an existing database from before these fixes, run `db/012_fixes_and_storage.sql` on its own.
+If you already have an existing database from before these fixes, run `db/012_fixes_and_storage.sql` and `db/013_listing_reports_and_admin.sql`. To use the moderation page (`web/admin.html`), set your own account's `role` to `admin` in the Supabase Table Editor.
 
 Keep the `service_role` key out of the code.
 

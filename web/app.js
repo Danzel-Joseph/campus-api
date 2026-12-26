@@ -33,7 +33,8 @@ const ICONS = {
   inbox: ['M3 13l3-8h12l3 8', 'M3 13v6h18v-6', 'M3 13h5l1 3h6l1-3h5'],
   delivery: ['M3 7h11v9H3z', 'M14 10h4l3 3v3h-7', 'M7 19h2', 'M16 19h2'],
   login: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8', 'M4 21c0-4 4-6 8-6s8 2 8 6'],
-  clock: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18', 'M12 7v5l3 2']
+  clock: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18', 'M12 7v5l3 2'],
+  shield: ['M12 3 19 6v5.5c0 4.6-3.2 7.8-7 9.5-3.8-1.7-7-4.9-7-9.5V6l7-3z', 'm9 12 2 2 4-4']
 };
 
 function icon(name, size) {
@@ -89,6 +90,7 @@ function quickItems() {
     ];
   }
   if (role === 'rider') return [['rider.html', 'Deliveries', 'delivery']];
+  if (role === 'admin') return [['admin.html', 'Admin', 'shield']];
 
   const items = [['my-orders.html', 'My orders', 'orders']];
   if (pending) items.push(['pending.html', 'Approval', 'clock']);
@@ -309,6 +311,89 @@ function orderControls(item) {
 
 /* ---------- Product cards ---------- */
 
+const REPORT_REASONS = [
+  ['person', 'Listing shows or sells a person'],
+  ['prohibited', 'Prohibited or unsafe item'],
+  ['scam', 'Scam or misleading price'],
+  ['misleading', 'Wrong description or photo'],
+  ['other', 'Other']
+];
+
+function reportControls(item, onDone) {
+  const wrap = document.createElement('div');
+  wrap.className = 'report-controls';
+
+  const label = document.createElement('label');
+  label.className = 'muted';
+  label.textContent = 'Why are you reporting this listing?';
+
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', 'Reason for reporting ' + item.title);
+  for (const [value, text] of REPORT_REASONS) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = text;
+    select.append(option);
+  }
+  label.append(select);
+
+  const details = document.createElement('textarea');
+  details.rows = 2;
+  details.maxLength = 300;
+  details.placeholder = 'Optional note for the admin';
+  details.setAttribute('aria-label', 'Extra details for reporting ' + item.title);
+
+  const buttons = document.createElement('div');
+  buttons.className = 'report-actions';
+
+  const sendBtn = document.createElement('button');
+  sendBtn.type = 'button';
+  sendBtn.className = 'danger';
+  sendBtn.textContent = 'Send report';
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.className = 'secondary';
+  cancelBtn.textContent = 'Cancel';
+
+  const status = document.createElement('p');
+  status.className = 'muted order-message';
+
+  sendBtn.addEventListener('click', async () => {
+    sendBtn.disabled = true;
+    showOrderMessage(status, 'Sending report...', false);
+
+    const note = details.value.trim();
+    const { error } = await sb.from('listing_reports').insert({
+      listing_id: item.id,
+      reporter_id: sessionUser.id,
+      reason: select.value,
+      details: note || null
+    });
+
+    if (error) {
+      sendBtn.disabled = false;
+      if (error.code === '23505') {
+        showOrderMessage(status, 'You already reported this listing.', false);
+        onDone(true);
+      } else {
+        showOrderMessage(status, 'Could not send report: ' + error.message, true);
+      }
+      return;
+    }
+
+    details.value = '';
+    showOrderMessage(status, 'Report sent. An admin will review it.', false);
+    onDone(true);
+  });
+
+  cancelBtn.addEventListener('click', () => onDone(false));
+
+  buttons.append(sendBtn, cancelBtn);
+  wrap.append(label, details, buttons, status);
+  return wrap;
+}
+
 function showPhotoPlaceholder(box, item) {
   box.textContent = '';
   box.classList.add('is-empty');
@@ -375,6 +460,9 @@ function buildProduct(item) {
   const action = document.createElement('div');
   action.className = 'product-action';
 
+  let orderControlsEl = null;
+  let orderToggleEl = null;
+
   if (item.stock <= 0) {
     const soldOut = document.createElement('div');
     soldOut.className = 'muted product-meta';
@@ -382,21 +470,25 @@ function buildProduct(item) {
     action.append(soldOut);
     body.append(action);
   } else if (sessionProfile && sessionProfile.role === 'buyer') {
-    const controls = orderControls(item);
-    controls.hidden = true;
+    orderControlsEl = orderControls(item);
+    orderControlsEl.hidden = true;
 
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'product-order-btn';
-    toggle.textContent = 'Order';
-    toggle.addEventListener('click', () => {
-      controls.hidden = !controls.hidden;
-      card.classList.toggle('expanded', !controls.hidden);
-      toggle.textContent = controls.hidden ? 'Order' : 'Close';
+    orderToggleEl = document.createElement('button');
+    orderToggleEl.type = 'button';
+    orderToggleEl.className = 'product-order-btn';
+    orderToggleEl.textContent = 'Order';
+    orderToggleEl.addEventListener('click', () => {
+      if (reportControlsEl && !reportControlsEl.hidden) {
+        reportControlsEl.hidden = true;
+        reportBtn.textContent = reportSubmitted ? 'Reported' : 'Report listing';
+      }
+      orderControlsEl.hidden = !orderControlsEl.hidden;
+      card.classList.toggle('expanded', !orderControlsEl.hidden);
+      orderToggleEl.textContent = orderControlsEl.hidden ? 'Order' : 'Close';
     });
 
-    action.append(toggle);
-    body.append(action, controls);
+    action.append(orderToggleEl);
+    body.append(action, orderControlsEl);
   } else if (!sessionProfile) {
     const hint = document.createElement('p');
     hint.className = 'muted product-meta';
@@ -406,6 +498,45 @@ function buildProduct(item) {
     hint.append(link, ' to order');
     action.append(hint);
     body.append(action);
+  } else {
+    body.append(action);
+  }
+
+  let reportControlsEl = null;
+  let reportBtn = null;
+  let reportSubmitted = false;
+
+  if (sessionUser && item.seller_id !== sessionUser.id) {
+    reportBtn = document.createElement('button');
+    reportBtn.type = 'button';
+    reportBtn.className = 'report-btn';
+    reportBtn.textContent = 'Report listing';
+
+    reportControlsEl = reportControls(item, (submitted) => {
+      if (submitted) {
+        reportSubmitted = true;
+        reportBtn.disabled = true;
+        reportBtn.textContent = 'Reported';
+      } else {
+        reportControlsEl.hidden = true;
+        card.classList.remove('expanded');
+        reportBtn.textContent = 'Report listing';
+      }
+    });
+    reportControlsEl.hidden = true;
+
+    reportBtn.addEventListener('click', () => {
+      if (orderControlsEl && !orderControlsEl.hidden) {
+        orderControlsEl.hidden = true;
+        orderToggleEl.textContent = 'Order';
+      }
+      reportControlsEl.hidden = !reportControlsEl.hidden;
+      card.classList.toggle('expanded', !reportControlsEl.hidden);
+      reportBtn.textContent = reportControlsEl.hidden ? 'Report listing' : 'Close report';
+    });
+
+    action.append(reportBtn);
+    body.append(reportControlsEl);
   }
 
   card.append(body);
@@ -463,7 +594,7 @@ async function loadListings() {
   showSkeleton();
 
   let request = sb.from('listings')
-    .select('id, title, price_ghs, stock, photo_url, category, profiles(name)')
+    .select('id, seller_id, title, price_ghs, stock, photo_url, category, profiles(name)')
     .eq('is_active', true);
 
   if (query) request = request.ilike('title', '%' + query + '%');

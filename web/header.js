@@ -42,7 +42,8 @@
     inbox: ['M3 13l3-8h12l3 8', 'M3 13v6h18v-6', 'M3 13h5l1 3h6l1-3h5'],
     delivery: ['M3 7h11v9H3z', 'M14 10h4l3 3v3h-7', 'M7 19h2', 'M16 19h2'],
     login: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8', 'M4 21c0-4 4-6 8-6s8 2 8 6'],
-    clock: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18', 'M12 7v5l3 2']
+    clock: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18', 'M12 7v5l3 2'],
+    shield: ['M12 3 19 6v5.5c0 4.6-3.2 7.8-7 9.5-3.8-1.7-7-4.9-7-9.5V6l7-3z', 'm9 12 2 2 4-4']
   };
 
   function icon(name) {
@@ -99,6 +100,7 @@
       addNavLink('seller-deliveries.html', 'Deliveries', 'delivery');
     }
     if (role === 'rider') addNavLink('rider.html', 'Deliveries', 'delivery');
+    if (role === 'admin') addNavLink('admin.html', 'Admin', 'shield');
     if (!user) addNavLink('login.html', 'Log in', 'login');
 
     userBar.textContent = '';
