@@ -40,11 +40,16 @@ sellForm.addEventListener('submit', async (e) => {
   const price = Number(document.getElementById('price').value);
   const stock = Number(document.getElementById('stock').value);
   const file = document.getElementById('photo').files[0];
+  const safetyConfirm = document.getElementById('safety-confirm');
 
   if (!title) { say('Please enter the item name.', true); return; }
   if (!CATEGORIES.includes(category)) { say('Please choose a valid category.', true); return; }
   if (!Number.isFinite(price) || price <= 0) { say('Enter a price above 0.', true); return; }
   if (!Number.isInteger(stock) || stock < 1) { say('Enter a whole-number stock of 1 or more.', true); return; }
+  if (!safetyConfirm || !safetyConfirm.checked) {
+    say('Please confirm this listing is for goods or services, never a person.', true);
+    return;
+  }
 
   if (file) {
     if (!PHOTO_TYPES[file.type]) { say('Photo must be a JPG, PNG or WebP image.', true); return; }

@@ -27,6 +27,13 @@
     <input id="stock" type="number" placeholder="How many do you have?" min="1" step="1" required>
     <p class="muted">Photo (optional, JPG, PNG or WebP, under 2 MB)</p>
     <input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+    <div class="safety-notice" role="note">
+      <p><strong>Safety rule:</strong> Listings must be goods or services only &mdash; never people.</p>
+      <label class="safety-confirm" for="safety-confirm">
+        <input id="safety-confirm" type="checkbox" required>
+        <span>I confirm this listing is for goods or services, never a person.</span>
+      </label>
+    </div>
     <button id="post-btn" type="submit">Post item</button>
   </form>
 

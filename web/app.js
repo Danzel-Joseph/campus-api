@@ -309,6 +309,15 @@ function orderControls(item) {
 
 /* ---------- Product cards ---------- */
 
+function showPhotoPlaceholder(box, item) {
+  box.textContent = '';
+  box.classList.add('is-empty');
+  const empty = document.createElement('div');
+  empty.className = 'product-photo-empty';
+  empty.textContent = (item.title || '?').trim().charAt(0).toUpperCase() || '?';
+  box.append(empty);
+}
+
 function productPhoto(item) {
   const box = document.createElement('div');
   box.className = 'product-photo-box';
@@ -319,19 +328,17 @@ function productPhoto(item) {
     photo.src = item.photo_url;
     photo.alt = item.title;
     photo.loading = 'lazy';
+    photo.addEventListener('error', () => showPhotoPlaceholder(box, item), { once: true });
     box.append(photo);
   } else {
-    const empty = document.createElement('div');
-    empty.className = 'product-photo-empty';
-    empty.textContent = (item.title || '?').trim().charAt(0).toUpperCase() || '?';
-    box.append(empty);
+    showPhotoPlaceholder(box, item);
   }
 
   return box;
 }
 
 function buildProduct(item) {
-  const card = document.createElement('div');
+  const card = document.createElement('article');
   card.className = 'card product-card';
   card.append(productPhoto(item));
 
@@ -365,11 +372,15 @@ function buildProduct(item) {
   pod.textContent = 'Pay on delivery';
   body.append(pod);
 
+  const action = document.createElement('div');
+  action.className = 'product-action';
+
   if (item.stock <= 0) {
     const soldOut = document.createElement('div');
     soldOut.className = 'muted product-meta';
     soldOut.textContent = 'Sold out';
-    body.append(soldOut);
+    action.append(soldOut);
+    body.append(action);
   } else if (sessionProfile && sessionProfile.role === 'buyer') {
     const controls = orderControls(item);
     controls.hidden = true;
@@ -384,7 +395,8 @@ function buildProduct(item) {
       toggle.textContent = controls.hidden ? 'Order' : 'Close';
     });
 
-    body.append(toggle, controls);
+    action.append(toggle);
+    body.append(action, controls);
   } else if (!sessionProfile) {
     const hint = document.createElement('p');
     hint.className = 'muted product-meta';
@@ -392,7 +404,8 @@ function buildProduct(item) {
     link.href = 'login.html';
     link.textContent = 'Log in';
     hint.append(link, ' to order');
-    body.append(hint);
+    action.append(hint);
+    body.append(action);
   }
 
   card.append(body);
