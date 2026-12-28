@@ -50,6 +50,24 @@ async function landingPage(userId) {
   return 'index.html';
 }
 
+async function afterLogin(userId) {
+  /* If the user came from "Log in to place order", return to their cart with #cart. */
+  let returnTo = null;
+  try {
+    returnTo = sessionStorage.getItem('cm_return_to_cart');
+    sessionStorage.removeItem('cm_return_to_cart');
+  } catch { /* storage may be unavailable */ }
+
+  if (returnTo) {
+    const url = new URL(returnTo, window.location.href);
+    if (url.origin === window.location.origin) {
+      window.location.href = url.pathname + url.search + '#cart';
+      return;
+    }
+  }
+  window.location.href = await landingPage(userId);
+}
+
 toggleEl.addEventListener('click', (e) => {
   e.preventDefault();
   setMode(!isSignUp);
@@ -128,14 +146,18 @@ form.addEventListener('submit', async (e) => {
       }
     }
 
-    window.location.href = wanted === 'buyer' ? 'index.html' : 'pending.html';
+    if (sessionStorage.getItem('cm_return_to_cart')) {
+      await afterLogin(data.user.id);
+    } else {
+      window.location.href = wanted === 'buyer' ? 'index.html' : 'pending.html';
+    }
     return;
   }
 
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error) { fail(error.message); return; }
 
-  window.location.href = await landingPage(data.user.id);
+  await afterLogin(data.user.id);
 });
 
 const yearEl = document.getElementById('footer-year');
@@ -144,9 +166,9 @@ if (yearEl) yearEl.textContent = new Date().getFullYear();
 // Allow "Create account" links to open the signup form directly.
 if (new URLSearchParams(window.location.search).get('mode') === 'signup') setMode(true);
 
-// Already logged in? Skip this page.
-sb.auth.getSession().then(async ({ data }) => {
-  if (data.session && !submitBtn.disabled) {
-    window.location.href = await landingPage(data.session.user.id);
+// Already logged in? Skip this page (using the one shared auth check).
+window.marketSession.then(async ({ user }) => {
+  if (user && !submitBtn.disabled) {
+    window.location.href = await landingPage(user.id);
   }
 });

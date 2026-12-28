@@ -50,6 +50,7 @@
   const accountWrap = header.querySelector('#account-wrap');
   const accountBtn = header.querySelector('#account-btn');
   const accountMenu = header.querySelector('#account-menu');
+  const personIcon = accountBtn.querySelector('svg');
 
   const bottomNav = document.createElement('nav');
   bottomNav.className = 'bottom-nav';
@@ -76,6 +77,23 @@
 
   let currentSession = { user: null, profile: null };
   let menuOpen = false;
+
+  function renderAccountIcon(user, profile) {
+    accountBtn.textContent = '';
+    if (user) {
+      const name = (profile && profile.name) || user.email || '?';
+      const initial = name.trim().charAt(0).toUpperCase() || '?';
+      const badge = document.createElement('span');
+      badge.className = 'account-initial';
+      badge.textContent = initial;
+      badge.setAttribute('aria-hidden', 'true');
+      accountBtn.append(badge);
+      accountBtn.setAttribute('aria-label', 'Account, signed in as ' + name);
+    } else {
+      if (personIcon) accountBtn.append(personIcon.cloneNode(true));
+      accountBtn.setAttribute('aria-label', 'Account');
+    }
+  }
 
   function clampMenu() {
     const rect = accountBtn.getBoundingClientRect();
@@ -154,7 +172,8 @@
         addUnavailable('Settings', 'not available here');
       }
     } else {
-      addHeading(profile ? profile.name : user.email, 'account-welcome');
+      const displayName = (profile && profile.name) ? profile.name : user.email;
+      addHeading('Signed in as ' + displayName, 'account-welcome');
       addUnavailable('My profile', 'coming soon');
       const ordersHref = role === 'seller' ? 'seller-orders.html' : 'my-orders.html';
       addLink('Orders', ordersHref);
@@ -167,6 +186,7 @@
       }
 
       addButton('Log out', async () => {
+        try { sessionStorage.setItem('cm_auth_logout', '1'); } catch { /* storage may be unavailable */ }
         await sb.auth.signOut();
         window.location.href = 'index.html';
       }, 'account-logout');
@@ -367,37 +387,17 @@
     }
 
     currentSession = { user, profile };
-    if (menuOpen) buildMenu();
+    renderAccountIcon(user, profile);
+    if (menuOpen) {
+      if (!user) closeMenu();
+      else buildMenu();
+    }
   }
 
-  window.marketSession = (async () => {
-    let user = null;
-    let profile = null;
-
-    try {
-      const { data } = await sb.auth.getSession();
-      user = data && data.session ? data.session.user : null;
-
-      if (user) {
-        let result = await sb.from('profiles')
-          .select('name, role, requested_role')
-          .eq('id', user.id)
-          .maybeSingle();
-
-        if (result.error) {
-          result = await sb.from('profiles')
-            .select('name, role')
-            .eq('id', user.id)
-            .maybeSingle();
-        }
-
-        profile = result.data || null;
-      }
-    } catch (err) {
-      console.error('Could not load session.', err);
-    }
-
-    render(user, profile);
-    return { user, profile };
-  })();
+  /* The single shared auth-state module drives all header updates. */
+  window.addEventListener('cm:auth-changed', (e) => {
+    render(e.detail.user, e.detail.profile);
+    if (!e.detail.user && window.campusCart) window.campusCart.close();
+  });
+  window.marketSession.then(({ user, profile }) => render(user, profile));
 })();

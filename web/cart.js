@@ -89,9 +89,10 @@
     '<div id="cart-foot" class="cart-foot" hidden>' +
     '  <p id="cart-total" class="cart-total"></p>' +
     '  <p class="muted cart-pay-note">Pay on delivery: cash or Mobile Money when your item arrives.</p>' +
-    '  <label class="cart-address-label" for="cart-address">Delivery location</label>' +
+    '  <label id="cart-address-label" class="cart-address-label" for="cart-address">Delivery location</label>' +
     '  <input id="cart-address" type="text" maxlength="200" autocomplete="off" placeholder="Hall, room number or landmark">' +
     '  <button type="button" id="cart-checkout" class="cart-checkout">Place order</button>' +
+    '  <button type="button" id="cart-login-btn" class="cart-checkout cart-login-btn" hidden>Log in to place order</button>' +
     '  <p id="cart-status" class="muted order-message" aria-live="polite"></p>' +
     '</div>';
 
@@ -100,11 +101,31 @@
   const bodyEl = drawer.querySelector('#cart-body');
   const footEl = drawer.querySelector('#cart-foot');
   const totalEl = drawer.querySelector('#cart-total');
+  const addressLabel = drawer.querySelector('#cart-address-label');
   const addressEl = drawer.querySelector('#cart-address');
   const checkoutBtn = drawer.querySelector('#cart-checkout');
+  const loginBtn = drawer.querySelector('#cart-login-btn');
   const statusEl = drawer.querySelector('#cart-status');
 
   let liveItems = [];
+
+  function syncAuthUI() {
+    const session = window.marketAuth ? window.marketAuth.getState() : { user: null };
+    const signedIn = Boolean(session.user);
+    addressLabel.hidden = !signedIn;
+    addressEl.hidden = !signedIn;
+    checkoutBtn.hidden = !signedIn;
+    loginBtn.hidden = signedIn;
+    if (!signedIn) addressEl.value = '';
+  }
+
+  function goToLogin() {
+    try {
+      sessionStorage.setItem('cm_return_to_cart', window.location.pathname + window.location.search);
+    } catch { /* storage may be unavailable */ }
+    close();
+    window.location.href = 'login.html';
+  }
 
   function showMessage(text, isError) {
     statusEl.textContent = text;
@@ -283,8 +304,7 @@
       : { user: null, profile: null };
 
     if (!session.user) {
-      close();
-      window.location.href = 'login.html';
+      goToLogin();
       return;
     }
 
@@ -358,8 +378,18 @@
   drawer.querySelector('.cart-close').addEventListener('click', close);
   backdrop.addEventListener('click', close);
   checkoutBtn.addEventListener('click', checkout);
+  loginBtn.addEventListener('click', goToLogin);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !drawer.hidden) close();
+  });
+
+  window.addEventListener('cm:auth-changed', (e) => {
+    syncAuthUI();
+    if (!e.detail.user) {
+      close();
+      liveItems = [];
+      render();
+    }
   });
 
   window.campusCart = {
@@ -376,4 +406,14 @@
 
   /* Tell the header to show the restored badge count on page load. */
   window.dispatchEvent(new Event('cm:cart-changed'));
+  syncAuthUI();
+
+  /* Return to the cart after signing in from the cart drawer. */
+  window.marketSession.then(({ user }) => {
+    syncAuthUI();
+    if (user && window.location.hash === '#cart') {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      open();
+    }
+  });
 })();
