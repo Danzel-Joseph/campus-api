@@ -185,8 +185,7 @@
     if (returnFocus) accountBtn.focus();
   }
 
-  accountBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
+  accountBtn.addEventListener('click', () => {
     if (menuOpen) closeMenu();
     else openMenu();
   });
@@ -243,7 +242,8 @@
     delivery: ['M3 7h11v9H3z', 'M14 10h4l3 3v3h-7', 'M7 19h2', 'M16 19h2'],
     clock: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18', 'M12 7v5l3 2'],
     shield: ['M12 3 19 6v5.5c0 4.6-3.2 7.8-7 9.5-3.8-1.7-7-4.9-7-9.5V6l7-3z', 'm9 12 2 2 4-4'],
-    profile: ['M20 21a8 8 0 0 0-16 0', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8']
+    profile: ['M20 21a8 8 0 0 0-16 0', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8'],
+    categories: ['M4 5h16', 'M4 12h16', 'M4 19h16']
   };
 
   function icon(name) {
@@ -300,6 +300,20 @@
     nav.textContent = '';
     bottomNav.textContent = '';
 
+    const catTrigger = document.createElement('button');
+    catTrigger.id = 'cat-menu-btn';
+    catTrigger.type = 'button';
+    catTrigger.className = 'cat-menu-trigger';
+    catTrigger.dataset.openCategories = '';
+    catTrigger.setAttribute('aria-haspopup', 'true');
+    catTrigger.setAttribute('aria-expanded', 'false');
+    catTrigger.setAttribute('aria-controls', 'mega-menu');
+    catTrigger.append(icon('categories'));
+    const catTriggerText = document.createElement('span');
+    catTriggerText.textContent = 'All categories';
+    catTrigger.append(catTriggerText);
+    nav.append(catTrigger);
+
     addNavLink('index.html', 'Market', 'market', 'Market');
     if (role === 'buyer') addNavLink('my-orders.html', 'My orders', 'orders', 'Orders');
     if (pending) addNavLink('pending.html', 'Approval', 'clock', 'Approval');
@@ -313,6 +327,17 @@
     if (role === 'admin') addNavLink('admin.html', 'Admin', 'shield', 'Admin');
 
     bottomNav.textContent = '';
+    const catTab = document.createElement('button');
+    catTab.type = 'button';
+    catTab.className = 'bottom-nav-btn';
+    catTab.dataset.openCategories = '';
+    catTab.setAttribute('aria-haspopup', 'true');
+    catTab.setAttribute('aria-expanded', 'false');
+    const catLabel = document.createElement('span');
+    catLabel.textContent = 'Categories';
+    catTab.append(icon('categories'), catLabel);
+    bottomNav.append(catTab);
+
     addBottomOnly('index.html', 'Market', 'market', currentPage === 'index.html');
     const sellHref = (role === 'seller') ? 'sell.html' : 'login.html';
     addBottomOnly(sellHref, 'Sell', 'sell', currentPage === 'sell.html');

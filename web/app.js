@@ -7,7 +7,7 @@ const flagEl = filterBtn ? filterBtn.querySelector('.filter-flag') : null;
 const countEl = document.getElementById('result-count');
 const titleEl = document.getElementById('section-title');
 
-const CATEGORIES = ['Food', 'Fashion', 'Electronics', 'Other'];
+const CATEGORIES = ['Food', 'Drinks', 'Books', 'Electronics', 'Fashion', 'Services', 'Other'];
 const FILTERS_KEY = 'cm_market_filters';
 
 let sessionUser = null;
@@ -267,6 +267,10 @@ async function init() {
   buildChips();
   buildPanel();
   restoreFilters();
+  const urlCategory = new URLSearchParams(window.location.search).get('category');
+  if (urlCategory && (CATEGORIES.includes(urlCategory) || urlCategory === 'All')) {
+    filters.category = urlCategory;
+  }
   syncChips();
   syncFilterUI();
 
