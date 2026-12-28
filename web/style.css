@@ -936,6 +936,9 @@ body.market-wide { max-width: 1100px; }
 .product-meta { margin: 4px 0 0; font-size: 0.8rem; }
 
 .product-action {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   margin-top: auto;
   padding-top: 12px;
 }
@@ -944,7 +947,13 @@ body.market-wide { max-width: 1100px; }
   margin: 0;
 }
 
-.product-order-btn { width: 100%; margin-top: 0; }
+.product-order-btn {
+  width: 100%;
+  margin-top: 0;
+  color: #fff;
+  background: var(--color-primary);
+  border-color: transparent;
+}
 
 .order-controls[hidden],
 .report-controls[hidden] { display: none; }
@@ -1585,8 +1594,9 @@ button.icon-btn.header-account-btn svg {
 .account-item {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   margin: 0;
   padding: 9px 12px;
   color: var(--color-text);
@@ -1607,20 +1617,16 @@ button.icon-btn.header-account-btn svg {
 
 .account-signin {
   width: 100%;
-  min-height: 44px;
   margin: 0 0 6px;
-  padding: 10px 14px;
   color: #fff;
   background: var(--color-primary);
   border: 0;
   border-radius: 10px;
-  justify-content: center;
 }
 
 .account-signin:hover:not(:disabled) { background: var(--color-primary-hover); }
 
 .account-create {
-  justify-content: center;
   color: var(--color-primary-ink);
   font-size: 0.85rem;
 }
@@ -1631,7 +1637,7 @@ button.icon-btn.header-account-btn svg {
   background: var(--color-border);
 }
 
-.account-unavailable { color: var(--color-muted); cursor: default; }
+.account-unavailable { gap: 8px; color: var(--color-muted); cursor: default; }
 .account-unavailable small { font-size: 0.72rem; font-weight: 500; color: var(--color-placeholder); }
 .account-unavailable:hover { background: transparent; }
 .account-logout { color: var(--color-danger-text); }
@@ -1756,7 +1762,16 @@ button.cart-close {
   width: 100%;
   min-height: 38px;
   padding: 6px 10px;
+  color: var(--color-primary-ink);
   font-size: 0.82rem;
+  background: transparent;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-pill);
+}
+
+.add-to-cart-btn:hover:not(:disabled) {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-hover);
 }
 
 /* Fit three header buttons plus brand on a 360px phone */

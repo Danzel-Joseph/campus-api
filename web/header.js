@@ -79,11 +79,16 @@
 
   function clampMenu() {
     const rect = accountBtn.getBoundingClientRect();
-    const width = accountMenu.offsetWidth;
-    const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+    const viewportW = document.documentElement.clientWidth;
+    /* Size the panel so its right edge can line up with the person icon button and stay on screen. */
+    const width = Math.min(270, Math.max(120, rect.right - 8), viewportW - 16);
+    accountMenu.style.width = width + 'px';
+    const left = Math.max(8, Math.min(rect.right - width, viewportW - width - 8));
     accountMenu.style.left = left + 'px';
     accountMenu.style.top = (rect.bottom + 10) + 'px';
-    const arrowX = Math.max(14, Math.min(rect.left + rect.width / 2 - left, width - 14));
+    /* Point the arrow at the middle of the icon, keeping it inside the panel. */
+    const iconCenter = rect.left + rect.width / 2 - left;
+    const arrowX = Math.max(14, Math.min(iconCenter, width - 14));
     accountMenu.style.setProperty('--arrow-x', arrowX + 'px');
   }
 
@@ -130,7 +135,7 @@
       span.textContent = text;
       const small = document.createElement('small');
       small.textContent = note;
-      span.append(' ', small);
+      span.append(small);
       accountMenu.append(span);
     }
 
@@ -228,7 +233,7 @@
     }
   });
 
-  window.addEventListener('resize', () => { if (menuOpen) closeMenu(); });
+  window.addEventListener('resize', () => { if (menuOpen) clampMenu(); });
   window.addEventListener('scroll', () => { if (menuOpen) closeMenu(); }, true);
 
   /* ---------- Navigation (desktop top nav + mobile bottom nav) ---------- */
