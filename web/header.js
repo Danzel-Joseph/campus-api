@@ -19,16 +19,25 @@
     '    </span>',
     '  </a>',
     '  <div class="header-actions">',
-    '    <button id="filter-btn" class="icon-btn gear-btn" type="button" aria-label="Settings" aria-expanded="false" aria-controls="filter-panel">',
+    '    <button id="cart-btn" class="icon-btn header-cart-btn" type="button" aria-label="Cart">',
     '      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
-    '        <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/>',
-    '        <circle cx="12" cy="12" r="3"/>',
+    '        <path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18"/>',
+    '        <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25"/>',
+    '        <circle cx="18" cy="20" r="2"/>',
+    '        <circle cx="8" cy="20" r="2"/>',
     '      </svg>',
-    '      <span class="filter-flag" hidden></span>',
+    '      <span id="cart-badge" class="cart-badge" hidden>0</span>',
     '    </button>',
-    '    <div id="user-bar" class="user-bar" aria-live="polite">',
-    '      <span class="muted">Loading…</span>',
+    '    <div id="account-wrap" class="account-wrap">',
+    '      <button id="account-btn" class="icon-btn header-account-btn" type="button" aria-label="Account" aria-haspopup="true" aria-expanded="false">',
+    '        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
+    '          <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>',
+    '          <circle cx="12" cy="7" r="4"/>',
+    '        </svg>',
+    '      </button>',
+    '      <div id="account-menu" class="account-menu" hidden></div>',
     '    </div>',
+    '    <div id="user-bar" class="user-bar" aria-live="polite"></div>',
     '  </div>',
     '</div>',
     '<nav class="site-nav" aria-label="Main navigation"></nav>'
@@ -36,11 +45,11 @@
 
   const nav = header.querySelector('.site-nav');
   const userBar = header.querySelector('#user-bar');
-  const gearBtn = header.querySelector('#filter-btn');
-  const filterPanel = document.getElementById('filter-panel');
-  if (!filterPanel && gearBtn) {
-    gearBtn.hidden = true;
-  }
+  const cartBtn = header.querySelector('#cart-btn');
+  const cartBadge = header.querySelector('#cart-badge');
+  const accountWrap = header.querySelector('#account-wrap');
+  const accountBtn = header.querySelector('#account-btn');
+  const accountMenu = header.querySelector('#account-menu');
 
   const bottomNav = document.createElement('nav');
   bottomNav.className = 'bottom-nav';
@@ -48,7 +57,183 @@
   document.body.append(bottomNav);
   document.body.classList.add('has-bottom-nav');
 
-  const SVG_NS = 'http://www.w3.org/2000/svg';
+  /* ---------- Cart badge ---------- */
+
+  function updateCartBadge() {
+    const total = window.campusCart ? window.campusCart.count() : 0;
+    cartBadge.textContent = total > 99 ? '99+' : String(total);
+    cartBadge.hidden = total === 0;
+    cartBtn.setAttribute('aria-label', total > 0 ? 'Cart, ' + total + (total === 1 ? ' item' : ' items') : 'Cart');
+  }
+
+  cartBtn.addEventListener('click', () => {
+    if (window.campusCart) window.campusCart.open();
+  });
+  window.addEventListener('cm:cart-changed', updateCartBadge);
+  updateCartBadge();
+
+  /* ---------- Account dropdown ---------- */
+
+  let currentSession = { user: null, profile: null };
+  let menuOpen = false;
+
+  function clampMenu() {
+    const rect = accountBtn.getBoundingClientRect();
+    const width = accountMenu.offsetWidth;
+    const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+    accountMenu.style.left = left + 'px';
+    accountMenu.style.top = (rect.bottom + 10) + 'px';
+    const arrowX = Math.max(14, Math.min(rect.left + rect.width / 2 - left, width - 14));
+    accountMenu.style.setProperty('--arrow-x', arrowX + 'px');
+  }
+
+  function buildMenu() {
+    const user = currentSession.user;
+    const profile = currentSession.profile;
+    const role = profile ? profile.role : null;
+    accountMenu.textContent = '';
+
+    function addHeading(text, className) {
+      const p = document.createElement('p');
+      p.className = className;
+      p.textContent = text;
+      accountMenu.append(p);
+    }
+
+    function addLink(text, href, className) {
+      const a = document.createElement('a');
+      a.className = 'account-item' + (className ? ' ' + className : '');
+      a.href = href;
+      a.textContent = text;
+      a.addEventListener('click', () => closeMenu());
+      accountMenu.append(a);
+      return a;
+    }
+
+    function addButton(text, onClick, className) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'account-item' + (className ? ' ' + className : '');
+      btn.textContent = text;
+      btn.addEventListener('click', () => {
+        onClick();
+        closeMenu();
+      });
+      accountMenu.append(btn);
+      return btn;
+    }
+
+    function addUnavailable(text, note) {
+      const span = document.createElement('span');
+      span.className = 'account-item account-unavailable';
+      span.setAttribute('aria-disabled', 'true');
+      span.textContent = text;
+      const small = document.createElement('small');
+      small.textContent = note;
+      span.append(' ', small);
+      accountMenu.append(span);
+    }
+
+    if (!user) {
+      addHeading('Welcome to Campus Market', 'account-welcome');
+      addButton('Sign in', () => { window.location.href = 'login.html'; }, 'account-signin');
+      addLink('Create account', 'login.html?mode=signup', 'account-create');
+      const divider = document.createElement('div');
+      divider.className = 'account-divider';
+      accountMenu.append(divider);
+      addLink('Orders', 'login.html');
+
+      if (typeof window.openMarketSettings === 'function') {
+        addButton('Settings', () => window.openMarketSettings());
+      } else {
+        addUnavailable('Settings', 'not available here');
+      }
+    } else {
+      addHeading(profile ? profile.name : user.email, 'account-welcome');
+      addUnavailable('My profile', 'coming soon');
+      const ordersHref = role === 'seller' ? 'seller-orders.html' : 'my-orders.html';
+      addLink('Orders', ordersHref);
+      if (role === 'seller') addLink('My listings', 'my-listings.html');
+
+      if (typeof window.openMarketSettings === 'function') {
+        addButton('Settings', () => window.openMarketSettings());
+      } else {
+        addUnavailable('Settings', 'not available here');
+      }
+
+      addButton('Log out', async () => {
+        await sb.auth.signOut();
+        window.location.href = 'index.html';
+      }, 'account-logout');
+    }
+  }
+
+  function openMenu() {
+    if (menuOpen) return;
+    menuOpen = true;
+    buildMenu();
+    accountMenu.hidden = false;
+    accountBtn.setAttribute('aria-expanded', 'true');
+    clampMenu();
+  }
+
+  function closeMenu(returnFocus) {
+    if (!menuOpen) return;
+    menuOpen = false;
+    accountMenu.hidden = true;
+    accountBtn.setAttribute('aria-expanded', 'false');
+    if (returnFocus) accountBtn.focus();
+  }
+
+  accountBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (menuOpen) closeMenu();
+    else openMenu();
+  });
+
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    accountWrap.addEventListener('mouseenter', openMenu);
+    accountWrap.addEventListener('mouseleave', () => closeMenu());
+  }
+
+  document.addEventListener('pointerdown', (e) => {
+    if (menuOpen && !accountWrap.contains(e.target)) closeMenu();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!menuOpen) {
+      if (e.key === 'ArrowDown' && document.activeElement === accountBtn) {
+        e.preventDefault();
+        openMenu();
+        const first = accountMenu.querySelector('a, button');
+        if (first) first.focus();
+      }
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeMenu(true);
+      return;
+    }
+
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const items = [...accountMenu.querySelectorAll('a, button:not(:disabled)')];
+      if (!items.length) return;
+      e.preventDefault();
+      const idx = items.indexOf(document.activeElement);
+      const next = e.key === 'ArrowDown'
+        ? (idx + 1) % items.length
+        : (idx <= 0 ? items.length - 1 : idx - 1);
+      items[next].focus();
+    }
+  });
+
+  window.addEventListener('resize', () => { if (menuOpen) closeMenu(); });
+  window.addEventListener('scroll', () => { if (menuOpen) closeMenu(); }, true);
+
+  /* ---------- Navigation (desktop top nav + mobile bottom nav) ---------- */
+
   const ICONS = {
     market: ['M3 10.5 12 3l9 7.5', 'M5 9.5V21h14V9.5', 'M9 21v-6h6v6'],
     orders: ['M6 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2', 'M3 7h18v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z', 'M16 11a4 4 0 0 1-8 0'],
@@ -62,7 +247,7 @@
   };
 
   function icon(name) {
-    const svg = document.createElementNS(SVG_NS, 'svg');
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('width', '22');
     svg.setAttribute('height', '22');
@@ -73,7 +258,7 @@
     svg.setAttribute('stroke-linejoin', 'round');
     svg.setAttribute('aria-hidden', 'true');
     for (const d of ICONS[name] || []) {
-      const path = document.createElementNS(SVG_NS, 'path');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.setAttribute('d', d);
       svg.append(path);
     }
@@ -115,7 +300,6 @@
     nav.textContent = '';
     bottomNav.textContent = '';
 
-    // Desktop top nav keeps useful links.
     addNavLink('index.html', 'Market', 'market', 'Market');
     if (role === 'buyer') addNavLink('my-orders.html', 'My orders', 'orders', 'Orders');
     if (pending) addNavLink('pending.html', 'Approval', 'clock', 'Approval');
@@ -128,29 +312,19 @@
     if (role === 'rider') addNavLink('rider.html', 'Deliveries', 'delivery', 'Delivery');
     if (role === 'admin') addNavLink('admin.html', 'Admin', 'shield', 'Admin');
 
-    // Mobile bottom nav: fixed set per spec.
     bottomNav.textContent = '';
     addBottomOnly('index.html', 'Market', 'market', currentPage === 'index.html');
-
     const sellHref = (role === 'seller') ? 'sell.html' : 'login.html';
     addBottomOnly(sellHref, 'Sell', 'sell', currentPage === 'sell.html');
-
     const ordersHref = user ? (role === 'seller' ? 'seller-orders.html' : 'my-orders.html') : 'login.html';
     const ordersActive = currentPage === 'my-orders.html' || currentPage === 'seller-orders.html';
     addBottomOnly(ordersHref, 'Orders', 'orders', ordersActive);
-
     const profileHref = user ? (role === 'seller' ? 'my-listings.html' : 'my-orders.html') : 'login.html';
-    const profileActive = currentPage === 'login.html' || currentPage === 'pending.html';
-    addBottomOnly(profileHref, 'Profile', 'profile', profileActive && !user ? true : currentPage === 'login.html');
-
-    // When logged in, highlight Profile only on an actual profile-like destination; avoid false highlight.
-    if (user) {
-      bottomNav.lastElementChild.setAttribute('aria-current', currentPage === 'my-listings.html' && role === 'seller' ? 'page' : (currentPage === 'my-orders.html' && role !== 'seller' ? 'page' : 'false'));
-      if (bottomNav.lastElementChild.getAttribute('aria-current') === 'false') bottomNav.lastElementChild.removeAttribute('aria-current');
-    }
+    const profileActive = !user ? currentPage === 'login.html'
+      : (role === 'seller' ? currentPage === 'my-listings.html' : currentPage === 'my-orders.html');
+    addBottomOnly(profileHref, 'Profile', 'profile', profileActive);
 
     userBar.textContent = '';
-
     if (!user) {
       const loginBtn = document.createElement('button');
       loginBtn.type = 'button';
@@ -160,35 +334,10 @@
         window.location.href = 'login.html';
       });
       userBar.append(loginBtn);
-      return;
     }
 
-    const name = document.createElement('span');
-    name.className = 'user-name';
-    name.textContent = profile ? profile.name : user.email;
-    userBar.append(name);
-
-    if (pending) {
-      const badge = document.createElement('span');
-      badge.className = 'role-badge role-pending';
-      badge.textContent = 'Pending ' + pending;
-      userBar.append(badge);
-    } else if (role) {
-      const badge = document.createElement('span');
-      badge.className = 'role-badge role-' + role;
-      badge.textContent = role;
-      userBar.append(badge);
-    }
-
-    const out = document.createElement('a');
-    out.href = '#';
-    out.textContent = 'Log out';
-    out.addEventListener('click', async (e) => {
-      e.preventDefault();
-      await sb.auth.signOut();
-      window.location.href = 'index.html';
-    });
-    userBar.append(out);
+    currentSession = { user, profile };
+    if (menuOpen) buildMenu();
   }
 
   window.marketSession = (async () => {

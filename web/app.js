@@ -152,11 +152,21 @@ function buildPanel() {
 }
 
 function togglePanel() {
-  if (!filterBtn || !panelEl) return;
+  if (!panelEl) return;
   const open = panelEl.hidden;
   panelEl.hidden = !open;
-  filterBtn.setAttribute('aria-expanded', String(open));
+  if (filterBtn) filterBtn.setAttribute('aria-expanded', String(open));
+  return open;
 }
+
+/* Settings in the account dropdown opens the existing price/sort filters. */
+window.openMarketSettings = () => {
+  if (!panelEl) return;
+  panelEl.hidden = false;
+  if (filterBtn) filterBtn.setAttribute('aria-expanded', 'true');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  panelEl.scrollIntoView({ block: 'nearest' });
+};
 
 function refreshChrome() {
   const searching = searchEl.value.trim() !== '';

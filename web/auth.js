@@ -141,6 +141,9 @@ form.addEventListener('submit', async (e) => {
 const yearEl = document.getElementById('footer-year');
 if (yearEl) yearEl.textContent = new Date().getFullYear();
 
+// Allow "Create account" links to open the signup form directly.
+if (new URLSearchParams(window.location.search).get('mode') === 'signup') setMode(true);
+
 // Already logged in? Skip this page.
 sb.auth.getSession().then(async ({ data }) => {
   if (data.session && !submitBtn.disabled) {

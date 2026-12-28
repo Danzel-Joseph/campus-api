@@ -286,6 +286,20 @@ function buildProduct(item, ctx) {
   const action = document.createElement('div');
   action.className = 'product-action';
 
+  if (item.stock > 0) {
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'add-to-cart-btn';
+    addBtn.textContent = 'Add to cart';
+    addBtn.addEventListener('click', () => {
+      if (!window.campusCart) return;
+      const inCart = window.campusCart.add(item, 1);
+      addBtn.textContent = inCart >= item.stock ? 'Max in cart' : 'Added to cart';
+      setTimeout(() => { addBtn.textContent = 'Add to cart'; }, 1200);
+    });
+    action.append(addBtn);
+  }
+
   let orderControlsEl = null;
   let orderToggleEl = null;
 
