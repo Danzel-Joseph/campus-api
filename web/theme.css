@@ -4,6 +4,7 @@
 
 :root,
 html[data-theme="black"] {
+  --theme-primary-ink: #FF7E87;
   --theme-bg: #0E0E11;
   --theme-card: #18181D;
   --theme-border: #303038;
@@ -60,6 +61,7 @@ html[data-theme="plum"] {
 }
 
 html[data-theme="light"] {
+  --theme-primary-ink: #C81E2B;
   --theme-bg: #F5F5F7;
   --theme-card: #FFFFFF;
   --theme-border: #D9D6DF;
