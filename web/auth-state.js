@@ -184,7 +184,7 @@
       return;
     }
     if (event === 'SIGNED_IN' && settled && state.user &&
-        session && state.user.id === state.user.id) return;
+        session && state.user.id === session.user.id) return;
     if (!['INITIAL_SESSION', 'SIGNED_IN', 'USER_UPDATED'].includes(event)) return;
 
     const mySeq = ++seq;

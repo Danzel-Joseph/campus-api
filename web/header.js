@@ -77,6 +77,7 @@
 
   let currentSession = { user: null, profile: null };
   let menuOpen = false;
+  let openedByHover = false;
 
   function renderAccountIcon(user, profile) {
     accountBtn.textContent = '';
@@ -179,9 +180,10 @@
     }
   }
 
-  function openMenu() {
+  function openMenu(viaHover) {
     if (menuOpen) return;
     menuOpen = true;
+    openedByHover = Boolean(viaHover);
     buildMenu();
     accountMenu.hidden = false;
     accountBtn.setAttribute('aria-expanded', 'true');
@@ -191,18 +193,24 @@
   function closeMenu(returnFocus) {
     if (!menuOpen) return;
     menuOpen = false;
+    openedByHover = false;
     accountMenu.hidden = true;
     accountBtn.setAttribute('aria-expanded', 'false');
     if (returnFocus) accountBtn.focus();
   }
 
   accountBtn.addEventListener('click', () => {
+    /* Hover already opened the menu on desktop: the first click should not close it. */
+    if (menuOpen && openedByHover) {
+      openedByHover = false;
+      return;
+    }
     if (menuOpen) closeMenu();
-    else openMenu();
+    else openMenu(false);
   });
 
   if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    accountWrap.addEventListener('mouseenter', openMenu);
+    accountWrap.addEventListener('mouseenter', () => openMenu(true));
     accountWrap.addEventListener('mouseleave', () => closeMenu());
   }
 
@@ -355,9 +363,9 @@
     const ordersHref = user ? (role === 'seller' ? 'seller-orders.html' : 'my-orders.html') : 'login.html';
     const ordersActive = currentPage === 'my-orders.html' || currentPage === 'seller-orders.html';
     addBottomOnly(ordersHref, 'Orders', 'orders', ordersActive);
-    const profileHref = user ? (role === 'seller' ? 'my-listings.html' : 'my-orders.html') : 'login.html';
+    const profileHref = user ? (role === 'seller' ? 'my-listings.html' : 'settings.html') : 'login.html';
     const profileActive = !user ? currentPage === 'login.html'
-      : (role === 'seller' ? currentPage === 'my-listings.html' : currentPage === 'my-orders.html');
+      : (role === 'seller' ? currentPage === 'my-listings.html' : currentPage === 'settings.html');
     addBottomOnly(profileHref, 'Profile', 'profile', profileActive);
 
     userBar.textContent = '';

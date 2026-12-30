@@ -109,6 +109,7 @@
 
   let liveItems = [];
   let addressPrefilled = false;
+  let placing = false;
 
   function prefillAddress(force) {
     const session = window.marketAuth ? window.marketAuth.getState() : { user: null };
@@ -137,6 +138,7 @@
 
   function goToLogin() {
     try {
+      sessionStorage.removeItem('cm_return_to_settings');
       sessionStorage.setItem('cm_return_to_cart', window.location.pathname + window.location.search);
     } catch { /* storage may be unavailable */ }
     close();
@@ -180,8 +182,8 @@
     if (error) {
       liveItems = [];
       bodyEl.textContent = '';
-      showMessage('Could not load cart items. Check your connection and try again.', true);
       render();
+      showMessage('Could not load cart items. Check your connection and try again.', true);
       return;
     }
 
@@ -203,7 +205,6 @@
   function render() {
     const entries = read();
     bodyEl.textContent = '';
-    showMessage('', false);
 
     if (entries.length === 0) {
       footEl.hidden = true;
@@ -310,86 +311,101 @@
     drawer.hidden = false;
     backdrop.hidden = false;
     document.body.classList.add('cart-open');
+    showMessage('', false);
     drawer.querySelector('.cart-close').focus();
     await refresh();
   }
 
   async function checkout() {
-    const session = window.marketSession
-      ? await window.marketSession
-      : { user: null, profile: null };
-
-    if (!session.user) {
-      goToLogin();
-      return;
-    }
-
-    if (session.profile && session.profile.role !== 'buyer') {
-      showMessage('Only buyer accounts can place orders.', true);
-      return;
-    }
-
-    const place = addressEl.value.trim();
-    if (place.length < 3) {
-      showMessage('Please enter where we should deliver (at least 3 characters).', true);
-      addressEl.focus();
-      return;
-    }
-
-    const entries = read();
-    if (entries.length === 0) return;
-
+    if (placing) return;
+    placing = true;
     checkoutBtn.disabled = true;
     showMessage('Placing order…', false);
 
-    /* Always re-check live prices and stock right before ordering. */
-    const ids = entries.map((x) => x.id);
-    const { data, error } = await sb.from('listings')
-      .select('id, price_ghs, stock, is_active')
-      .in('id', ids)
-      .eq('is_active', true);
+    let finalMessage = '';
+    let finalIsError = false;
+    let needsRefresh = false;
 
-    if (error || !data) {
-      checkoutBtn.disabled = false;
-      showMessage('Could not check current prices. Please try again.', true);
-      return;
-    }
+    try {
+      const session = window.marketSession
+        ? await window.marketSession
+        : { user: null, profile: null };
 
-    const byId = new Map(data.map((row) => [Number(row.id), row]));
-    for (const entry of entries) {
-      const row = byId.get(entry.id);
-      if (!row || row.stock < entry.quantity) {
-        checkoutBtn.disabled = false;
-        showMessage('An item in your cart is out of stock or no longer available. Cart updated.', true);
-        await refresh();
+      if (!session.user) {
+        goToLogin();
         return;
       }
-    }
 
-    /* One order per cart line, using the existing order process and pay-on-delivery.
-       Prices are set by the database trigger from the live listing, never from the browser. */
-    for (const entry of entries) {
-      const { error: insertError } = await sb.from('orders').insert({
-        buyer_id: session.user.id,
-        listing_id: entry.id,
-        quantity: entry.quantity,
-        delivery_address: place
-      });
-      if (insertError) {
-        checkoutBtn.disabled = false;
-        showMessage('Could not place order: ' + insertError.message, true);
-        await refresh();
-        return;
+      if (session.profile && session.profile.role !== 'buyer') {
+        finalMessage = 'Only buyer accounts can place orders.';
+        finalIsError = true;
+      } else {
+        const place = addressEl.value.trim();
+        const entries = read();
+
+        if (place.length < 3) {
+          finalMessage = 'Please enter where we should deliver (at least 3 characters).';
+          finalIsError = true;
+          addressEl.focus();
+        } else if (entries.length > 0) {
+          /* Always re-check live prices and stock right before ordering. */
+          const ids = entries.map((x) => x.id);
+          const { data, error } = await sb.from('listings')
+            .select('id, price_ghs, stock, is_active')
+            .in('id', ids)
+            .eq('is_active', true);
+
+          if (error || !data) {
+            finalMessage = 'Could not check current prices. Please try again.';
+            finalIsError = true;
+          } else {
+            const byId = new Map(data.map((row) => [Number(row.id), row]));
+            const unavailable = entries.some((entry) => {
+              const row = byId.get(entry.id);
+              return !row || row.stock < entry.quantity;
+            });
+
+            if (unavailable) {
+              finalMessage = 'An item in your cart is out of stock or no longer available. Cart updated.';
+              finalIsError = true;
+              needsRefresh = true;
+            } else {
+              /* One order per cart line, using the existing order process and pay-on-delivery.
+                 Prices are set by the database trigger from the live listing, never from the browser. */
+              for (const entry of entries) {
+                const { error: insertError } = await sb.from('orders').insert({
+                  buyer_id: session.user.id,
+                  listing_id: entry.id,
+                  quantity: entry.quantity,
+                  delivery_address: place
+                });
+                if (insertError) {
+                  finalMessage = 'Could not place order: ' + insertError.message;
+                  finalIsError = true;
+                  needsRefresh = true;
+                  break;
+                }
+              }
+
+              if (!finalMessage) {
+                clear();
+                liveItems = [];
+                render();
+                addressEl.value = '';
+                prefillAddress(true);
+                finalMessage = 'Order placed! Track it in My orders.';
+              }
+            }
+          }
+        }
       }
-    }
 
-    clear();
-    liveItems = [];
-    render();
-    addressEl.value = '';
-    prefillAddress(true);
-    checkoutBtn.disabled = true;
-    showMessage('Order placed! Track it in My orders.', false);
+      if (needsRefresh) await refresh();
+      showMessage(finalMessage, finalIsError);
+    } finally {
+      placing = false;
+      checkoutBtn.disabled = !liveItems.length || liveItems.length !== read().length;
+    }
   }
 
   drawer.querySelector('.cart-close').addEventListener('click', close);

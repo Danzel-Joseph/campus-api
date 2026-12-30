@@ -61,16 +61,17 @@ async function afterLogin(userId) {
     sessionStorage.removeItem('cm_return_to_cart');
   } catch { /* storage may be unavailable */ }
 
-  if (returnToSettings === '1') {
-    window.location.href = 'settings.html';
-    return;
-  }
+  /* The cart return is the newer intent, so it wins over an older Settings redirect. */
   if (returnToCart) {
     const url = new URL(returnToCart, window.location.href);
     if (url.origin === window.location.origin) {
       window.location.href = url.pathname + url.search + '#cart';
       return;
     }
+  }
+  if (returnToSettings === '1') {
+    window.location.href = 'settings.html';
+    return;
   }
   window.location.href = await landingPage(userId);
 }

@@ -170,6 +170,11 @@ function refreshChrome() {
   }
 }
 
+/* Escape LIKE wildcards so searching "%" or "_" looks for those characters literally. */
+function escapeLike(value) {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
 function showSkeleton() {
   resultsEl.textContent = '';
   for (let i = 0; i < 6; i += 1) {
@@ -197,7 +202,7 @@ async function loadListings() {
     .select('id, seller_id, title, price_ghs, stock, photo_url, category, profiles(name)')
     .eq('is_active', true);
 
-  if (query) request = request.ilike('title', '%' + query + '%');
+  if (query) request = request.ilike('title', '%' + escapeLike(query) + '%');
   if (filters.category !== 'All') request = request.eq('category', filters.category);
   if (filters.maxPrice !== null) request = request.lte('price_ghs', filters.maxPrice);
 
