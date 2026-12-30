@@ -51,15 +51,22 @@ async function landingPage(userId) {
 }
 
 async function afterLogin(userId) {
-  /* If the user came from "Log in to place order", return to their cart with #cart. */
-  let returnTo = null;
+  /* Return to Settings or to the cart if that is where the visitor came from. */
+  let returnToSettings = null;
+  let returnToCart = null;
   try {
-    returnTo = sessionStorage.getItem('cm_return_to_cart');
+    returnToSettings = sessionStorage.getItem('cm_return_to_settings');
+    sessionStorage.removeItem('cm_return_to_settings');
+    returnToCart = sessionStorage.getItem('cm_return_to_cart');
     sessionStorage.removeItem('cm_return_to_cart');
   } catch { /* storage may be unavailable */ }
 
-  if (returnTo) {
-    const url = new URL(returnTo, window.location.href);
+  if (returnToSettings === '1') {
+    window.location.href = 'settings.html';
+    return;
+  }
+  if (returnToCart) {
+    const url = new URL(returnToCart, window.location.href);
     if (url.origin === window.location.origin) {
       window.location.href = url.pathname + url.search + '#cart';
       return;
@@ -146,7 +153,7 @@ form.addEventListener('submit', async (e) => {
       }
     }
 
-    if (sessionStorage.getItem('cm_return_to_cart')) {
+    if (sessionStorage.getItem('cm_return_to_cart') || sessionStorage.getItem('cm_return_to_settings')) {
       await afterLogin(data.user.id);
     } else {
       window.location.href = wanted === 'buyer' ? 'index.html' : 'pending.html';

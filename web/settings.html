@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0E0E11">
+  <title>Settings - Campus Market</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="settings-body">
+  <header id="site-header" class="site-header"></header>
+
+  <div class="settings-head">
+    <div>
+      <p class="settings-eyebrow">Your account</p>
+      <h1>Settings</h1>
+    </div>
+    <span id="verified-badge" class="verified-badge" hidden>✓ Verified</span>
+  </div>
+
+  <p id="message" class="settings-message" role="status" aria-live="polite">Checking your account...</p>
+
+  <div id="settings-content" hidden>
+    <section class="card settings-card" id="section-account">
+      <h2>Account details</h2>
+      <p class="muted">Only you can see and edit these details.</p>
+      <label for="settings-name">Display name</label>
+      <input id="settings-name" type="text" maxlength="80" autocomplete="name">
+      <label for="settings-phone">Phone number</label>
+      <input id="settings-phone" type="tel" maxlength="30" autocomplete="tel" placeholder="e.g. 024 000 0000">
+      <button type="button" id="save-details" class="settings-save">Save details</button>
+    </section>
+
+    <section class="card settings-card" id="section-password">
+      <h2>Change password</h2>
+      <p class="muted">Choose a new password of at least 6 characters.</p>
+      <label for="new-password">New password</label>
+      <input id="new-password" type="password" minlength="6" autocomplete="new-password">
+      <label for="confirm-password">Confirm new password</label>
+      <input id="confirm-password" type="password" minlength="6" autocomplete="new-password">
+      <button type="button" id="change-password">Change password</button>
+    </section>
+
+    <section class="card settings-card" id="section-privacy">
+      <h2>Privacy</h2>
+      <label class="settings-toggle">
+        <input id="settings-show-phone" type="checkbox">
+        <span>Show my phone number only after an order is accepted</span>
+      </label>
+      <p class="muted">Your phone number is never public. When this is on, it is shared only with the buyer, seller or rider of an accepted order. When off, it is never shared.</p>
+    </section>
+
+    <section class="card settings-card" id="section-buyer" hidden>
+      <h2>Delivery</h2>
+      <label for="settings-delivery">Default delivery location</label>
+      <input id="settings-delivery" type="text" maxlength="200" placeholder="Hall, room number or landmark">
+      <p class="muted">Filled in automatically at checkout when you place an order.</p>
+      <button type="button" id="save-buyer">Save delivery location</button>
+    </section>
+
+    <section class="card settings-card" id="section-seller" hidden>
+      <h2>Selling</h2>
+      <label class="settings-toggle">
+        <input id="settings-self-delivery" type="checkbox">
+        <span>Allow self-delivery</span>
+      </label>
+      <p class="muted">Lets you deliver your own accepted orders when no rider takes them.</p>
+      <label class="settings-toggle">
+        <input id="settings-shop-closed" type="checkbox">
+        <span>Shop closed</span>
+      </label>
+      <p class="muted">Stops new orders for your items until you open your shop again.</p>
+    </section>
+
+    <section class="card settings-card" id="section-rider" hidden>
+      <h2>Deliveries</h2>
+      <label class="settings-toggle">
+        <input id="settings-rider-available" type="checkbox">
+        <span>Available for deliveries</span>
+      </label>
+      <p class="muted">When off, you will not see new delivery jobs.</p>
+    </section>
+
+    <section class="card settings-card" id="section-help">
+      <h2>Help</h2>
+      <p class="muted">Buyers place orders and pay on delivery. Sellers accept orders and choose a rider or deliver themselves. Riders take accepted deliveries and confirm with the buyer's 4-digit code. Never share the code before the item is in your hands.</p>
+      <h3>Report a problem</h3>
+      <label for="problem-message">What went wrong?</label>
+      <textarea id="problem-message" rows="3" maxlength="1000" placeholder="Describe the problem (at least 5 characters)"></textarea>
+      <button type="button" id="send-problem">Send report</button>
+      <div id="my-reports" class="settings-reports"></div>
+    </section>
+
+    <section class="card settings-card danger-zone" id="section-delete">
+      <h2>Delete account</h2>
+      <p class="muted">Permanently removes your account and settings. You cannot delete your account while any order is still pending.</p>
+      <button type="button" id="delete-open" class="danger">Delete account</button>
+      <div id="delete-confirm" class="delete-confirm" hidden>
+        <p><strong>Are you sure?</strong> This cannot be undone.</p>
+        <label class="settings-toggle">
+          <input id="delete-check" type="checkbox">
+          <span>I understand my account and settings will be permanently deleted</span>
+        </label>
+        <div class="settings-actions">
+          <button type="button" id="delete-confirm-btn" class="danger" disabled>Yes, delete my account</button>
+          <button type="button" id="delete-cancel" class="secondary">Cancel</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script src="auth-state.js"></script>
+  <script src="header.js"></script>
+  <script src="cart.js"></script>
+  <script src="categories.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

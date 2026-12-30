@@ -10,7 +10,7 @@
   const CHANNEL = 'cm_auth_sync';
   const currentPage = window.location.pathname.split('/').pop() || 'index.html';
   const PRIVATE_PAGES = new Set([
-    'my-orders.html', 'my-listings.html', 'sell.html', 'pending.html',
+    'settings.html', 'my-orders.html', 'my-listings.html', 'sell.html', 'pending.html',
     'rider.html', 'admin.html', 'seller-orders.html', 'seller-deliveries.html'
   ]);
 
@@ -101,13 +101,13 @@
   async function fetchProfile(user) {
     if (!user) return null;
     let result = await sb.from('profiles')
-      .select('name, role, requested_role')
+      .select('name, role, requested_role, user_settings(phone, show_phone_after_accept, default_delivery_address, self_delivery, shop_closed, rider_available)')
       .eq('id', user.id)
       .maybeSingle();
 
     if (result.error) {
       result = await sb.from('profiles')
-        .select('name, role')
+        .select('name, role, requested_role')
         .eq('id', user.id)
         .maybeSingle();
     }

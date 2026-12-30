@@ -144,6 +144,8 @@ function buildDelivery(order) {
     card.append(codeInput, doneBtn);
   }
 
+  if (window.attachOrderContact) window.attachOrderContact(card, order, 'both');
+
   return card;
 }
 
@@ -206,7 +208,10 @@ async function init() {
   }
 
   riderId = session.user.id;
-  say('', false);
+  const settings = session.profile.user_settings;
+  say(settings && settings.rider_available === false
+    ? 'You are marked unavailable in Settings, so new deliveries are paused.'
+    : '', false);
   await loadAll();
 }
 

@@ -145,6 +145,8 @@ function buildCard(order) {
     card.append(box);
   }
 
+  if (window.attachOrderContact) window.attachOrderContact(card, order, 'seller_phone');
+
   return card;
 }
 

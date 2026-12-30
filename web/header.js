@@ -97,17 +97,19 @@
 
   function clampMenu() {
     const rect = accountBtn.getBoundingClientRect();
+    const wrap = accountWrap.getBoundingClientRect();
     const viewportW = document.documentElement.clientWidth;
-    /* Size the panel so its right edge can line up with the person icon button and stay on screen. */
-    const width = Math.min(270, Math.max(120, rect.right - 8), viewportW - 16);
+    const width = Math.min(270, Math.max(120, viewportW - 16));
+    const iconCenter = rect.left + rect.width / 2;
+    const arrowHalf = 10; /* half of the rotated 14px arrow */
+    /* Keep the menu on screen and shift it if needed so the arrow sits on the icon's centre.
+       Positions are converted to be relative to .account-wrap, the menu's positioned parent. */
+    let left = Math.max(8, Math.min(rect.right - 8, viewportW - width - 8));
+    left = Math.min(left, Math.max(8, iconCenter - arrowHalf));
     accountMenu.style.width = width + 'px';
-    const left = Math.max(8, Math.min(rect.right - width, viewportW - width - 8));
-    accountMenu.style.left = left + 'px';
-    accountMenu.style.top = (rect.bottom + 10) + 'px';
-    /* Point the arrow at the middle of the icon, keeping it inside the panel. */
-    const iconCenter = rect.left + rect.width / 2 - left;
-    const arrowX = Math.max(14, Math.min(iconCenter, width - 14));
-    accountMenu.style.setProperty('--arrow-x', arrowX + 'px');
+    accountMenu.style.left = (left - wrap.left) + 'px';
+    accountMenu.style.top = (rect.bottom - wrap.top + 10) + 'px';
+    accountMenu.style.setProperty('--arrow-x', (iconCenter - left) + 'px');
   }
 
   function buildMenu() {
@@ -146,17 +148,6 @@
       return btn;
     }
 
-    function addUnavailable(text, note) {
-      const span = document.createElement('span');
-      span.className = 'account-item account-unavailable';
-      span.setAttribute('aria-disabled', 'true');
-      span.textContent = text;
-      const small = document.createElement('small');
-      small.textContent = note;
-      span.append(small);
-      accountMenu.append(span);
-    }
-
     if (!user) {
       addHeading('Welcome to Campus Market', 'account-welcome');
       addButton('Sign in', () => { window.location.href = 'login.html'; }, 'account-signin');
@@ -165,25 +156,20 @@
       divider.className = 'account-divider';
       accountMenu.append(divider);
       addLink('Orders', 'login.html');
-
-      if (typeof window.openMarketSettings === 'function') {
-        addButton('Settings', () => window.openMarketSettings());
-      } else {
-        addUnavailable('Settings', 'not available here');
-      }
+      addLink('Settings', 'settings.html', 'account-settings');
     } else {
       const displayName = (profile && profile.name) ? profile.name : user.email;
       addHeading('Signed in as ' + displayName, 'account-welcome');
-      addUnavailable('My profile', 'coming soon');
+      const verified = document.createElement('span');
+      verified.className = 'verified-tag';
+      verified.textContent = 'Verified';
+      verified.title = 'Logged in';
+      accountMenu.append(verified);
+      addLink('Account details', 'settings.html', 'account-profile');
       const ordersHref = role === 'seller' ? 'seller-orders.html' : 'my-orders.html';
       addLink('Orders', ordersHref);
       if (role === 'seller') addLink('My listings', 'my-listings.html');
-
-      if (typeof window.openMarketSettings === 'function') {
-        addButton('Settings', () => window.openMarketSettings());
-      } else {
-        addUnavailable('Settings', 'not available here');
-      }
+      addLink('Settings', 'settings.html', 'account-settings');
 
       addButton('Log out', async () => {
         try { sessionStorage.setItem('cm_auth_logout', '1'); } catch { /* storage may be unavailable */ }

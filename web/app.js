@@ -159,15 +159,6 @@ function togglePanel() {
   return open;
 }
 
-/* Settings in the account dropdown opens the existing price/sort filters. */
-window.openMarketSettings = () => {
-  if (!panelEl) return;
-  panelEl.hidden = false;
-  if (filterBtn) filterBtn.setAttribute('aria-expanded', 'true');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  panelEl.scrollIntoView({ block: 'nearest' });
-};
-
 function refreshChrome() {
   const searching = searchEl.value.trim() !== '';
   const cat = filters.category !== 'All';

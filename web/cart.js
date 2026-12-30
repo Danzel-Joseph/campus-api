@@ -108,6 +108,18 @@
   const statusEl = drawer.querySelector('#cart-status');
 
   let liveItems = [];
+  let addressPrefilled = false;
+
+  function prefillAddress(force) {
+    const session = window.marketAuth ? window.marketAuth.getState() : { user: null };
+    const settings = session.user && session.profile ? session.profile.user_settings : null;
+    const saved = settings && settings.default_delivery_address ? settings.default_delivery_address : '';
+    if (!saved) return;
+    if (force || (!addressPrefilled && !addressEl.value.trim())) {
+      addressEl.value = saved;
+      addressPrefilled = true;
+    }
+  }
 
   function syncAuthUI() {
     const session = window.marketAuth ? window.marketAuth.getState() : { user: null };
@@ -116,7 +128,11 @@
     addressEl.hidden = !signedIn;
     checkoutBtn.hidden = !signedIn;
     loginBtn.hidden = signedIn;
-    if (!signedIn) addressEl.value = '';
+    if (signedIn) prefillAddress(false);
+    else {
+      addressEl.value = '';
+      addressPrefilled = false;
+    }
   }
 
   function goToLogin() {
@@ -371,6 +387,7 @@
     liveItems = [];
     render();
     addressEl.value = '';
+    prefillAddress(true);
     checkoutBtn.disabled = true;
     showMessage('Order placed! Track it in My orders.', false);
   }

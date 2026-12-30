@@ -30,7 +30,10 @@ async function checkSeller() {
 
   sellerId = session.user.id;
   sellForm.hidden = false;
-  say('', false);
+  const settings = session.profile.user_settings;
+  say(settings && settings.shop_closed
+    ? 'Your shop is closed in Settings, so buyers cannot place new orders.'
+    : '', false);
 }
 
 sellForm.addEventListener('submit', async (e) => {
