@@ -3,7 +3,7 @@ const searchEl = document.getElementById('search');
 const chipsEl = document.getElementById('chips');
 const panelEl = document.getElementById('filter-panel');
 const filterBtn = document.getElementById('filter-btn');
-const filterCountEl = document.getElementById('filter-count');
+const flagEl = filterBtn ? filterBtn.querySelector('.filter-flag') : null;
 const backdropEl = document.getElementById('filter-backdrop');
 const appliedRowEl = document.getElementById('applied-filters');
 const appliedChipsEl = document.getElementById('applied-chips');
@@ -131,10 +131,7 @@ function priceChipLabel() {
 
 function syncFilterUI() {
   const count = activeCountOf(filters);
-  if (filterCountEl) {
-    filterCountEl.hidden = count === 0;
-    filterCountEl.textContent = String(count);
-  }
+  if (flagEl) flagEl.hidden = count === 0;
   if (filterBtn) filterBtn.classList.toggle('has-filters', count > 0);
 
   if (!appliedRowEl || !appliedChipsEl) return;
