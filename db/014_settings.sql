@@ -1,9 +1,9 @@
 -- 014: Account settings for buyers, sellers and riders.
+-- START OF FILE - select all from this line to the END OF FILE line below.
 -- Run this ENTIRE file in the Supabase SQL Editor after 001-012. Safe to re-run.
 -- Press Ctrl+A (select all) then click Run / Ctrl+Enter.
--- Do NOT use "Run selected" (Ctrl+E) with the cursor inside a function:
--- that sends only half of a $$ ... $$ block and causes
--- "42601: unterminated dollar-quoted string".
+-- Do NOT run with the cursor inside a function: that sends only half of a
+-- function body and causes "42601: unterminated dollar-quoted string".
 
 -- 1. Private settings: one row per user, read/write restricted by RLS to that user.
 create table if not exists public.user_settings (
@@ -327,3 +327,5 @@ create policy "Users can report a problem"
   on public.support_reports for insert
   to authenticated
   with check (user_id = (select auth.uid()));
+
+-- END OF FILE - the last line above must be included in the selection.
