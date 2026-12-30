@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
   const header = document.getElementById('site-header');
   if (!header) return;
 

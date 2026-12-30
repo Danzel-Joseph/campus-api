@@ -1,4 +1,4 @@
-﻿const resultsEl = document.getElementById('results');
+const resultsEl = document.getElementById('results');
 const searchEl = document.getElementById('search');
 const chipsEl = document.getElementById('chips');
 const panelEl = document.getElementById('filter-panel');

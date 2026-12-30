@@ -1,4 +1,4 @@
-﻿/* Shared product card rendering for the market page and seller page. */
+/* Shared product card rendering for the market page and seller page. */
 
 const PHOTO_BASE = SB_URL + '/storage/v1/object/public/listing-photos/';
 
