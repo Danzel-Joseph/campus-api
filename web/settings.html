@@ -18,98 +18,245 @@
       <p class="settings-eyebrow">Your account</p>
       <h1>Settings</h1>
     </div>
-    <span id="verified-badge" class="verified-badge" hidden>âœ“ Verified</span>
+    <span id="verified-badge" class="verified-badge" hidden>✓ Verified</span>
   </div>
 
   <p id="message" class="settings-message" role="status" aria-live="polite">Checking your account...</p>
 
   <div id="settings-content" hidden>
-    <section class="card settings-card" id="section-account">
-      <h2>Account details</h2>
-      <p class="muted">Only you can see and edit these details.</p>
-      <label for="settings-name">Display name</label>
-      <input id="settings-name" type="text" maxlength="80" autocomplete="name">
-      <label for="settings-phone">Phone number</label>
-      <input id="settings-phone" type="tel" maxlength="30" autocomplete="tel" placeholder="e.g. 024 000 0000">
-      <button type="button" id="save-details" class="settings-save">Save details</button>
-    </section>
+    <div class="settings-back-row">
+      <button type="button" id="settings-back" class="settings-back"><span aria-hidden="true">‹</span> Settings</button>
+    </div>
 
-    <section class="card settings-card" id="section-password">
-      <h2>Change password</h2>
-      <p class="muted">Choose a new password of at least 6 characters.</p>
-      <label for="new-password">New password</label>
-      <input id="new-password" type="password" minlength="6" autocomplete="new-password">
-      <label for="confirm-password">Confirm new password</label>
-      <input id="confirm-password" type="password" minlength="6" autocomplete="new-password">
-      <button type="button" id="change-password">Change password</button>
-    </section>
-
-    <section class="card settings-card" id="section-privacy">
-      <h2>Privacy</h2>
-      <label class="settings-toggle">
-        <input id="settings-show-phone" type="checkbox">
-        <span>Show my phone number only after an order is accepted</span>
-      </label>
-      <p class="muted">Your phone number is never public. When this is on, it is shared only with the buyer, seller or rider of an accepted order. When off, it is never shared.</p>
-    </section>
-
-    <section class="card settings-card" id="section-buyer" hidden>
-      <h2>Delivery</h2>
-      <label for="settings-delivery">Default delivery location</label>
-      <input id="settings-delivery" type="text" maxlength="200" placeholder="Hall, room number or landmark">
-      <p class="muted">Filled in automatically at checkout when you place an order.</p>
-      <button type="button" id="save-buyer">Save delivery location</button>
-    </section>
-
-    <section class="card settings-card" id="section-seller" hidden>
-      <h2>Selling</h2>
-      <label class="settings-toggle">
-        <input id="settings-self-delivery" type="checkbox">
-        <span>Allow self-delivery</span>
-      </label>
-      <p class="muted">Lets you deliver your own accepted orders when no rider takes them.</p>
-      <label class="settings-toggle">
-        <input id="settings-shop-closed" type="checkbox">
-        <span>Shop closed</span>
-      </label>
-      <p class="muted">Stops new orders for your items until you open your shop again.</p>
-    </section>
-
-    <section class="card settings-card" id="section-rider" hidden>
-      <h2>Deliveries</h2>
-      <label class="settings-toggle">
-        <input id="settings-rider-available" type="checkbox">
-        <span>Available for deliveries</span>
-      </label>
-      <p class="muted">When off, you will not see new delivery jobs.</p>
-    </section>
-
-    <section class="card settings-card" id="section-help">
-      <h2>Help</h2>
-      <p class="muted">Buyers place orders and pay on delivery. Sellers accept orders and choose a rider or deliver themselves. Riders take accepted deliveries and confirm with the buyer's 4-digit code. Never share the code before the item is in your hands.</p>
-      <h3>Report a problem</h3>
-      <label for="problem-message">What went wrong?</label>
-      <textarea id="problem-message" rows="3" maxlength="1000" placeholder="Describe the problem (at least 5 characters)"></textarea>
-      <button type="button" id="send-problem">Send report</button>
-      <div id="my-reports" class="settings-reports"></div>
-    </section>
-
-    <section class="card settings-card danger-zone" id="section-delete">
-      <h2>Delete account</h2>
-      <p class="muted">Permanently removes your account and settings. You cannot delete your account while any order is still pending.</p>
-      <button type="button" id="delete-open" class="danger">Delete account</button>
-      <div id="delete-confirm" class="delete-confirm" hidden>
-        <p><strong>Are you sure?</strong> This cannot be undone.</p>
-        <label class="settings-toggle">
-          <input id="delete-check" type="checkbox">
-          <span>I understand my account and settings will be permanently deleted</span>
-        </label>
-        <div class="settings-actions">
-          <button type="button" id="delete-confirm-btn" class="danger" disabled>Yes, delete my account</button>
-          <button type="button" id="delete-cancel" class="secondary">Cancel</button>
+    <div class="settings-layout">
+      <nav class="settings-sidebar" id="settings-nav" aria-label="Settings sections">
+        <p class="settings-nav-title">Preferences</p>
+        <div class="settings-nav-list">
+          <button type="button" class="settings-nav-item" data-settings-section="account">
+            <span class="settings-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+            <span class="settings-nav-text"><span class="settings-nav-label">Account</span><span class="settings-nav-sub">Display name and phone number</span></span>
+            <span class="settings-nav-chev" aria-hidden="true">›</span>
+          </button>
+          <button type="button" class="settings-nav-item" data-settings-section="password">
+            <span class="settings-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg></span>
+            <span class="settings-nav-text"><span class="settings-nav-label">Password</span><span class="settings-nav-sub">Update your password</span></span>
+            <span class="settings-nav-chev" aria-hidden="true">›</span>
+          </button>
+          <button type="button" class="settings-nav-item" data-settings-section="privacy">
+            <span class="settings-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 19 6v5.5c0 4.6-3.2 7.8-7 9.5-3.8-1.7-7-4.9-7-9.5V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg></span>
+            <span class="settings-nav-text"><span class="settings-nav-label">Privacy</span><span class="settings-nav-sub">Manage who can see your number</span></span>
+            <span class="settings-nav-chev" aria-hidden="true">›</span>
+          </button>
+          <button type="button" class="settings-nav-item" data-settings-section="delivery">
+            <span class="settings-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span>
+            <span class="settings-nav-text"><span class="settings-nav-label">Delivery</span><span class="settings-nav-sub">Set your default drop-off location</span></span>
+            <span class="settings-nav-chev" aria-hidden="true">›</span>
+          </button>
+          <button type="button" class="settings-nav-item" data-settings-section="appearance">
+            <span class="settings-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M7 9h4M7 12h7"/></svg></span>
+            <span class="settings-nav-text"><span class="settings-nav-label">Appearance</span><span class="settings-nav-sub">Choose a background colour</span></span>
+            <span class="settings-nav-chev" aria-hidden="true">›</span>
+          </button>
+          <button type="button" class="settings-nav-item" data-settings-section="help">
+            <span class="settings-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2A2.4 2.4 0 1 1 12 12.2v1"/><circle cx="12" cy="16.8" r="0.9" fill="currentColor" stroke="none"/></svg></span>
+            <span class="settings-nav-text"><span class="settings-nav-label">Help</span><span class="settings-nav-sub">Delivery guidance and problem reports</span></span>
+            <span class="settings-nav-chev" aria-hidden="true">›</span>
+          </button>
         </div>
+        <div class="settings-nav-delete-wrap">
+          <button type="button" class="settings-nav-item settings-nav-delete" data-settings-section="delete">
+            <span class="settings-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></span>
+            <span class="settings-nav-text"><span class="settings-nav-label">Delete account</span><span class="settings-nav-sub">Permanently remove your account</span></span>
+            <span class="settings-nav-chev" aria-hidden="true">›</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="settings-panels">
+        <section class="settings-panel" data-settings-panel="account" id="section-account">
+          <h2>Account details</h2>
+          <div class="settings-panel-card">
+            <p class="muted">Only you can see and edit these details.</p>
+            <label class="field-label" for="settings-name">Display name</label>
+            <input id="settings-name" type="text" maxlength="80" autocomplete="name">
+            <p class="field-error" id="name-error" hidden>Enter your display name (at least 2 characters).</p>
+            <label class="field-label" for="settings-phone">Phone number</label>
+            <input id="settings-phone" type="tel" maxlength="30" autocomplete="tel" placeholder="e.g. 024 000 0000">
+            <p class="field-hint" id="phone-hint">Use a number you can be reached on.</p>
+            <p class="field-error" id="phone-error" hidden>Enter a valid phone number.</p>
+            <p class="form-feedback" id="account-feedback" role="status" aria-live="polite"></p>
+            <button type="button" id="save-details" class="settings-save settings-action-btn">Save details</button>
+          </div>
+        </section>
+
+        <section class="settings-panel" data-settings-panel="password" id="section-password" hidden>
+          <h2>Change password</h2>
+          <div class="settings-panel-card">
+            <p class="muted">Choose a new password of at least 6 characters.</p>
+            <label class="field-label" for="new-password">New password</label>
+            <input id="new-password" type="password" minlength="6" autocomplete="new-password">
+            <p class="field-error" id="new-password-error" hidden>Your new password must be at least 6 characters.</p>
+            <label class="field-label" for="confirm-password">Confirm new password</label>
+            <input id="confirm-password" type="password" minlength="6" autocomplete="new-password">
+            <p class="field-error" id="confirm-password-error" hidden>The two passwords do not match.</p>
+            <p class="form-feedback" id="password-feedback" role="status" aria-live="polite"></p>
+            <button type="button" id="change-password" class="settings-action-btn">Change password</button>
+          </div>
+        </section>
+
+        <section class="settings-panel" data-settings-panel="privacy" id="section-privacy" hidden>
+          <h2>Privacy</h2>
+          <div class="settings-panel-card">
+            <p class="muted">Choose when someone can see your contact number.</p>
+            <label class="switch-row" for="settings-show-phone">
+              <span class="switch-text">
+                <strong>Share my phone number after an order is accepted</strong>
+                <span class="muted">Your number is not shown on public listings.</span>
+              </span>
+              <input id="settings-show-phone" class="switch-input" type="checkbox">
+              <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+            </label>
+            <p class="muted switch-note">Your phone number is never public. When this is on, it is shared only with the buyer, seller or rider of an accepted order. When off, it is never shared.</p>
+            <p class="form-feedback" id="privacy-feedback" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <section class="settings-panel" data-settings-panel="delivery" id="section-delivery" hidden>
+          <h2>Delivery</h2>
+          <div class="settings-panel-card">
+            <p class="muted">Choose where you usually receive campus orders.</p>
+
+            <div id="section-buyer" class="delivery-block" hidden>
+              <label class="field-label" for="settings-delivery">Default delivery location</label>
+              <input id="settings-delivery" type="text" maxlength="200" placeholder="Hall, room number or landmark">
+              <p class="field-hint">Filled in automatically at checkout when you place an order.</p>
+              <p class="field-error" id="delivery-error" hidden>Enter a delivery location between 3 and 200 characters, or leave it blank.</p>
+              <p class="form-feedback" id="delivery-feedback" role="status" aria-live="polite"></p>
+              <button type="button" id="save-buyer" class="settings-action-btn">Save delivery location</button>
+            </div>
+
+            <div id="section-seller" class="delivery-block" hidden>
+              <label class="switch-row" for="settings-self-delivery">
+                <span class="switch-text">
+                  <strong>Allow self-delivery</strong>
+                  <span class="muted">Deliver your own accepted orders when no rider takes them.</span>
+                </span>
+                <input id="settings-self-delivery" class="switch-input" type="checkbox">
+                <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+              </label>
+              <label class="switch-row" for="settings-shop-closed">
+                <span class="switch-text">
+                  <strong>Shop closed</strong>
+                  <span class="muted">Stops new orders for your items until you open your shop again.</span>
+                </span>
+                <input id="settings-shop-closed" class="switch-input" type="checkbox">
+                <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+              </label>
+              <p class="form-feedback" id="seller-feedback" role="status" aria-live="polite"></p>
+            </div>
+
+            <div id="section-rider" class="delivery-block" hidden>
+              <label class="switch-row" for="settings-rider-available">
+                <span class="switch-text">
+                  <strong>Available for deliveries</strong>
+                  <span class="muted">When off, you will not see new delivery jobs.</span>
+                </span>
+                <input id="settings-rider-available" class="switch-input" type="checkbox">
+                <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+              </label>
+              <p class="form-feedback" id="rider-feedback" role="status" aria-live="polite"></p>
+            </div>
+
+            <p id="section-delivery-other" class="muted" hidden>There are no delivery options for this account.</p>
+          </div>
+        </section>
+
+        <section class="settings-panel" data-settings-panel="appearance" id="section-appearance" hidden>
+          <h2>Appearance</h2>
+          <div class="settings-panel-card">
+            <h3 class="appearance-subhead">Background colour</h3>
+            <p class="muted">Choose a look for Campus Market. Your selection previews immediately.</p>
+            <div class="theme-grid" role="radiogroup" aria-label="Background colour">
+              <button type="button" class="theme-option theme-black" data-theme-choice="black" role="radio" aria-checked="true">
+                <span class="theme-swatch"><span class="theme-aa">Aa</span><span class="theme-check" aria-hidden="true">✓</span></span>
+                <span class="theme-name">Black</span>
+                <span class="theme-hex">#0E0E11</span>
+              </button>
+              <button type="button" class="theme-option theme-navy" data-theme-choice="navy" role="radio" aria-checked="false">
+                <span class="theme-swatch"><span class="theme-aa">Aa</span><span class="theme-check" aria-hidden="true">✓</span></span>
+                <span class="theme-name">Navy</span>
+                <span class="theme-hex">#0F172A</span>
+              </button>
+              <button type="button" class="theme-option theme-forest" data-theme-choice="forest" role="radio" aria-checked="false">
+                <span class="theme-swatch"><span class="theme-aa">Aa</span><span class="theme-check" aria-hidden="true">✓</span></span>
+                <span class="theme-name">Forest</span>
+                <span class="theme-hex">#0F1F17</span>
+              </button>
+              <button type="button" class="theme-option theme-plum" data-theme-choice="plum" role="radio" aria-checked="false">
+                <span class="theme-swatch"><span class="theme-aa">Aa</span><span class="theme-check" aria-hidden="true">✓</span></span>
+                <span class="theme-name">Plum</span>
+                <span class="theme-hex">#1C1326</span>
+              </button>
+              <button type="button" class="theme-option theme-light" data-theme-choice="light" role="radio" aria-checked="false">
+                <span class="theme-swatch"><span class="theme-aa">Aa</span><span class="theme-check" aria-hidden="true">✓</span></span>
+                <span class="theme-name">Light</span>
+                <span class="theme-hex">#F5F5F7</span>
+              </button>
+            </div>
+            <div class="theme-preview-head">
+              <span class="theme-preview-label">Live preview</span>
+              <span id="theme-preview-name" class="theme-preview-pill">Black</span>
+            </div>
+            <div id="theme-preview-box" class="theme-preview theme-preview-black" data-preview-theme="black">
+              <div class="theme-preview-card">
+                <strong>Campus finds</strong>
+                <span>Buy and sell on campus</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-panel" data-settings-panel="help" id="section-help" hidden>
+          <h2>Help</h2>
+          <div class="settings-panel-card">
+            <p class="muted">Buyers place orders and pay on delivery. Sellers accept orders and choose a rider or deliver themselves. Riders take accepted deliveries and confirm with the buyer's 4-digit code. Never share the code before the item is in your hands.</p>
+            <hr class="settings-divider">
+            <h3>Report a problem</h3>
+            <label class="field-label" for="problem-message">What went wrong?</label>
+            <textarea id="problem-message" rows="3" maxlength="1000" placeholder="Describe the problem (at least 5 characters)"></textarea>
+            <p class="field-error" id="problem-error" hidden>Please describe the problem in at least 5 characters.</p>
+            <p class="form-feedback" id="help-feedback" role="status" aria-live="polite"></p>
+            <button type="button" id="send-problem" class="settings-action-btn">Send report</button>
+            <div id="my-reports" class="settings-reports"></div>
+          </div>
+        </section>
+
+        <section class="settings-panel danger-zone" data-settings-panel="delete" id="section-delete" hidden>
+          <h2>Delete account</h2>
+          <div class="settings-panel-card">
+            <p class="muted">Permanently removes your account and settings.</p>
+            <p id="delete-pending-warning" class="delete-warning" hidden>You cannot delete your account while any order is still pending.</p>
+            <button type="button" id="delete-open" class="delete-open-btn">Delete account</button>
+            <p class="form-feedback" id="delete-feedback" role="status" aria-live="polite"></p>
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
+  </div>
+
+  <div id="delete-confirm" class="delete-modal" hidden>
+    <div class="delete-modal-card" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+      <div class="delete-modal-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>
+      </div>
+      <h2 id="delete-modal-title">Delete your account?</h2>
+      <p class="muted">This permanently removes your account and settings. This action cannot be undone.</p>
+      <p id="delete-modal-warning" class="delete-warning" hidden>You cannot delete your account while an order is pending.</p>
+      <div class="delete-modal-actions">
+        <button type="button" id="delete-cancel" class="delete-cancel-btn">Cancel</button>
+        <button type="button" id="delete-confirm-btn" class="delete-confirm-btn">Delete account</button>
+      </div>
+    </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
