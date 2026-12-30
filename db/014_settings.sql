@@ -1,5 +1,5 @@
 -- 014: Account settings for buyers, sellers and riders.
--- Run this ENTIRE file in the Supabase SQL Editor after 001-013. Safe to re-run.
+-- Run this ENTIRE file in the Supabase SQL Editor after 001-012. Safe to re-run.
 -- Press Ctrl+A (select all) then click Run / Ctrl+Enter.
 -- Do NOT use "Run selected" (Ctrl+E) with the cursor inside a function:
 -- that sends only half of a $$ ... $$ block and causes
@@ -320,7 +320,7 @@ drop policy if exists "Users see their own problem reports" on public.support_re
 create policy "Users see their own problem reports"
   on public.support_reports for select
   to authenticated
-  using (user_id = (select auth.uid()) or public.is_admin());
+  using (user_id = (select auth.uid()));
 
 drop policy if exists "Users can report a problem" on public.support_reports;
 create policy "Users can report a problem"
