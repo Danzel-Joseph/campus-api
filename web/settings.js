@@ -238,6 +238,14 @@
     riderAvailableEl.checked = settings.rider_available !== false;
 
     const role = profile ? profile.role : null;
+    const deliveryIntroEl = document.getElementById('delivery-intro');
+    if (deliveryIntroEl) {
+      deliveryIntroEl.textContent = role === 'seller'
+        ? 'Choose how your sold orders are delivered.'
+        : role === 'rider'
+          ? 'Choose when you are available for delivery jobs.'
+          : 'Choose where you usually receive campus orders.';
+    }
     document.getElementById('section-buyer').hidden = role !== 'buyer';
     document.getElementById('section-seller').hidden = role !== 'seller';
     document.getElementById('section-rider').hidden = role !== 'rider';
