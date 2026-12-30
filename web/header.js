@@ -163,14 +163,17 @@
       addHeading('Signed in as ' + displayName, 'account-welcome');
       const verified = document.createElement('span');
       verified.className = 'verified-tag';
-      verified.textContent = 'Verified';
+      verified.textContent = '✓ Verified';
       verified.title = 'Logged in';
       accountMenu.append(verified);
+      const divider = document.createElement('div');
+      divider.className = 'account-divider';
+      accountMenu.append(divider);
       addLink('Account details', 'settings.html', 'account-profile');
       const ordersHref = role === 'seller' ? 'seller-orders.html' : 'my-orders.html';
       addLink('Orders', ordersHref);
       if (role === 'seller') addLink('My listings', 'my-listings.html');
-      addLink('Settings', 'settings.html', 'account-settings');
+      addLink('Settings', 'settings.html', currentPage === 'settings.html' ? 'account-settings is-current' : 'account-settings');
 
       addButton('Log out', async () => {
         try { sessionStorage.setItem('cm_auth_logout', '1'); } catch { /* storage may be unavailable */ }
