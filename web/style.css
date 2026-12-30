@@ -2239,6 +2239,7 @@ body.settings-body { max-width: 1100px; }
 button.settings-nav-item {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 12px;
   width: 100%;
   min-height: 44px;
@@ -2248,7 +2249,9 @@ button.settings-nav-item {
   font-weight: 600;
   text-align: left;
   background: transparent;
-  border: 0;
+  /* A 1px transparent border on every item keeps Delete account's red
+     border from shifting its icon 1px right of the others. */
+  border: 1px solid transparent;
   border-radius: 10px;
 }
 
@@ -2264,7 +2267,14 @@ button.settings-nav-item.is-active {
 
 button.settings-nav-item.is-active .settings-nav-icon { color: var(--color-primary-ink); }
 
-.settings-nav-icon { display: inline-flex; flex: none; color: var(--color-muted); }
+.settings-nav-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  color: var(--color-muted);
+}
 .settings-nav-icon svg { display: block; width: 20px; height: 20px; }
 
 .settings-nav-text { display: flex; flex-direction: column; min-width: 0; }
@@ -2447,7 +2457,7 @@ button.settings-action-btn.is-saved {
 .switch-input:disabled + .switch-track { opacity: 0.55; }
 
 /* Appearance */
-.appearance-subhead { margin-top: 6px !important; }
+.appearance-subhead { margin-top: 24px !important; }
 
 .theme-grid {
   display: grid;
@@ -2475,16 +2485,19 @@ button.theme-option[aria-checked="true"] { border-color: var(--color-primary); }
 
 .theme-swatch {
   position: relative;
-  display: block;
-  padding: 12px 10px;
+  display: flex;
+  align-items: flex-end;
+  min-height: 64px;
+  padding: 10px;
   background: var(--sw-bg);
   border: 1px solid var(--sw-border);
   border-radius: 8px;
 }
 
 .theme-aa {
-  display: inline-block;
-  padding: 2px 7px;
+  display: block;
+  width: 100%;
+  padding: 3px 7px;
   color: var(--sw-text);
   font-size: 0.72rem;
   font-weight: 800;
@@ -2731,6 +2744,9 @@ button.delete-confirm-btn:hover:not(:disabled) { background: var(--color-primary
   .settings-panel textarea { max-width: none; }
 
   .theme-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* On phones "Background colour" is the first line inside the card. */
+  .appearance-subhead { margin-top: 0 !important; }
 }
 
 @media (max-width: 420px) {
