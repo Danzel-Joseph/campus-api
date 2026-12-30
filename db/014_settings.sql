@@ -259,6 +259,13 @@ begin
 end;
 $$;
 
+revoke all on function public.available_jobs() from public, anon;
+revoke all on function public.claim_order(bigint) from public, anon;
+revoke all on function public.self_deliver(bigint) from public, anon;
+grant execute on function public.available_jobs() to authenticated;
+grant execute on function public.claim_order(bigint) to authenticated;
+grant execute on function public.self_deliver(bigint) to authenticated;
+
 -- 8. Delete own account, but never while any order is still pending.
 create or replace function public.delete_my_account()
 returns boolean
