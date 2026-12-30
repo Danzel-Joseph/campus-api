@@ -1,0 +1,74 @@
+/* Theme palettes from "Theme palettes.png".
+   The five exact colours per theme live in --theme-* variables.
+   Black is the default. theme.js sets data-theme on <html> from localStorage. */
+
+:root,
+html[data-theme="black"] {
+  --theme-bg: #0E0E11;
+  --theme-card: #18181D;
+  --theme-border: #303038;
+  --theme-text: #F7F6F8;
+  --theme-muted: #AAA7B3;
+  --theme-surface-2: #101014;
+  --theme-border-strong: #34343B;
+  --theme-border-hover: #46464F;
+  --theme-placeholder: #7C7C88;
+  --theme-overlay: rgba(14, 14, 17, 0.88);
+  color-scheme: dark;
+}
+
+html[data-theme="navy"] {
+  --theme-bg: #0F172A;
+  --theme-card: #182238;
+  --theme-border: #34425B;
+  --theme-text: #F5F7FF;
+  --theme-muted: #B1BCD2;
+  --theme-surface-2: #0C1220;
+  --theme-border-strong: #3D4E6B;
+  --theme-border-hover: #546A8C;
+  --theme-placeholder: #8FA0BC;
+  --theme-overlay: rgba(15, 23, 42, 0.88);
+  color-scheme: dark;
+}
+
+html[data-theme="forest"] {
+  --theme-bg: #0F1F17;
+  --theme-card: #182A20;
+  --theme-border: #35493D;
+  --theme-text: #F2F8F3;
+  --theme-muted: #B3C5B9;
+  --theme-surface-2: #0B1710;
+  --theme-border-strong: #41584B;
+  --theme-border-hover: #5A7263;
+  --theme-placeholder: #8AA392;
+  --theme-overlay: rgba(15, 31, 23, 0.88);
+  color-scheme: dark;
+}
+
+html[data-theme="plum"] {
+  --theme-bg: #1C1326;
+  --theme-card: #291F35;
+  --theme-border: #493951;
+  --theme-text: #FBF5FF;
+  --theme-muted: #C2B3CF;
+  --theme-surface-2: #150D1E;
+  --theme-border-strong: #5A465E;
+  --theme-border-hover: #77617A;
+  --theme-placeholder: #A08DB0;
+  --theme-overlay: rgba(28, 19, 38, 0.88);
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --theme-bg: #F5F5F7;
+  --theme-card: #FFFFFF;
+  --theme-border: #D9D6DF;
+  --theme-text: #201E26;
+  --theme-muted: #5F5A69;
+  --theme-surface-2: #F5F5F7;
+  --theme-border-strong: #C7C3D1;
+  --theme-border-hover: #A8A3B5;
+  --theme-placeholder: #8A8698;
+  --theme-overlay: rgba(255, 255, 255, 0.9);
+  color-scheme: light;
+}

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -6,15 +6,18 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0E0E11">
   <title>Log in - Campus Market</title>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="theme.css">
   <style>
     :root {
-      --bg: #0E0E11;
-      --surface: #1B1B20;
-      --field: #121215;
-      --line: #303036;
-      --line-2: #34343B;
-      --text: #F7F7F8;
-      --muted: #AAAAB5;
+      /* Colours follow the saved Appearance theme from theme.css. */
+      --bg: var(--theme-bg, #0E0E11);
+      --surface: var(--theme-card, #18181D);
+      --field: var(--theme-surface-2, #101014);
+      --line: var(--theme-border, #303038);
+      --line-2: var(--theme-border-strong, #34343B);
+      --text: var(--theme-text, #F7F6F8);
+      --muted: var(--theme-muted, #AAA7B3);
       --accent: #F23B46;
       --accent-hover: #FF5560;
       --accent-soft: #FF7E87;
@@ -595,7 +598,7 @@
         <div class="lg-cards">
           <figure class="lg-card">
             <div class="lg-card-photo">
-              <span aria-hidden="true">📚</span>
+              <span aria-hidden="true">ðŸ“š</span>
             </div>
             <figcaption>
               <strong>For your next semester</strong>
@@ -605,7 +608,7 @@
 
           <figure class="lg-card">
             <div class="lg-card-photo">
-              <span aria-hidden="true">🎧</span>
+              <span aria-hidden="true">ðŸŽ§</span>
             </div>
             <figcaption>
               <strong>For your everyday</strong>
@@ -698,7 +701,7 @@
     </main>
 
     <footer class="lg-footer">
-      <p>© <span id="footer-year">2026</span> Campus Market.</p>
+      <p>Â© <span id="footer-year">2026</span> Campus Market.</p>
       <p>Made for campus life.</p>
       <nav aria-label="Footer">
         <a href="#">Privacy</a>
