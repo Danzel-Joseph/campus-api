@@ -105,9 +105,10 @@ function promptPassword(question) {
           resolve(Buffer.from(bytes).toString('utf8'));
           return;
         } else if (byte === 127 || byte === 8) { // Backspace
-          bytes.pop();
+          if (bytes.pop() !== undefined) process.stdout.write('\b \b');
         } else if (byte >= 32) {
           bytes.push(byte);
+          process.stdout.write('*');
         }
       }
     }
