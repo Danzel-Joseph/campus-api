@@ -369,7 +369,7 @@ textarea:hover {
 input:focus,
 select:focus,
 textarea:focus {
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-ink);
   outline: none;
   box-shadow: 0 0 0 4px var(--color-focus);
 }
@@ -377,6 +377,18 @@ textarea:focus {
 input::placeholder,
 textarea::placeholder {
   color: var(--color-placeholder);
+}
+
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.field-error {
+  margin-top: 6px;
+  color: var(--color-primary-ink);
+  font-size: 0.8rem;
 }
 
 input[type="file"] {
@@ -400,7 +412,7 @@ button {
   cursor: pointer;
   background: var(--color-primary);
   border: 1px solid transparent;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
 }
 
@@ -413,7 +425,9 @@ button:active:not(:disabled) {
 }
 
 button:disabled {
-  opacity: 0.55;
+  color: var(--color-muted);
+  background: var(--color-surface-2);
+  border-color: var(--color-border);
   cursor: not-allowed;
 }
 
@@ -824,13 +838,13 @@ body.market-wide { max-width: 1100px; }
   .product-card:hover {
     transform: translateY(-4px);
     border-color: var(--color-primary);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(242, 59, 70, 0.25);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(150, 27, 41, 0.25);
   }
 }
 
 .product-card:focus-within {
   border-color: var(--color-primary);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(242, 59, 70, 0.25);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(150, 27, 41, 0.25);
 }
 
 .product-card:not(.expanded):focus-within {
@@ -1184,12 +1198,23 @@ button.report-btn:disabled {
 
 .empty-state {
   grid-column: 1 / -1;
-  padding: 32px 16px;
-  text-align: center;
+  padding: var(--space-6);
   color: var(--color-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
 }
 
-.empty-state button { width: auto; }
+.empty-state-title {
+  margin: 0 0 4px;
+  color: var(--color-text);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.empty-state-sub { margin: 0; font-size: 0.875rem; }
+
+.empty-state button { width: auto; margin-top: 14px; }
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton-photo, .skeleton-line { animation: none; }
@@ -2061,7 +2086,19 @@ button.icon-btn.header-account-btn svg {
 .account-item.is-current:hover:not(:disabled),
 .account-item.is-current:focus-visible {
   color: var(--color-primary-ink);
-  background: var(--color-primary-soft);
+  background: var(--color-tint);
+}
+
+.account-item:not(.account-signin)::after {
+  content: '';
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.55;
 }
 
 .account-signin {

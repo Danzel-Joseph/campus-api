@@ -191,9 +191,17 @@ function showMessageState(text, buttonText, onClick) {
   const empty = document.createElement('div');
   empty.className = 'empty-state';
 
+  const parts = text.split(String.fromCharCode(10));
   const message = document.createElement('p');
-  message.textContent = text;
+  message.className = parts.length > 1 ? 'empty-state-title' : 'empty-state-sub';
+  message.textContent = parts[0];
   empty.append(message);
+  if (parts.length > 1) {
+    const sub = document.createElement('p');
+    sub.className = 'empty-state-sub';
+    sub.textContent = parts.slice(1).join(' ');
+    empty.append(sub);
+  }
 
   if (buttonText) {
     const btn = document.createElement('button');
