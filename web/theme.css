@@ -4,7 +4,8 @@
 
 :root,
 html[data-theme="black"] {
-  --theme-primary-ink: #FF7E87;
+  --theme-primary-ink: #FF8A93;
+  --theme-tint: #312025;
   --theme-bg: #0E0E11;
   --theme-card: #18181D;
   --theme-border: #303038;
@@ -19,6 +20,8 @@ html[data-theme="black"] {
 }
 
 html[data-theme="navy"] {
+  --theme-primary-ink: #FF8A93;
+  --theme-tint: #312025;
   --theme-bg: #0F172A;
   --theme-card: #182238;
   --theme-border: #34425B;
@@ -33,6 +36,8 @@ html[data-theme="navy"] {
 }
 
 html[data-theme="forest"] {
+  --theme-primary-ink: #FF8A93;
+  --theme-tint: #312025;
   --theme-bg: #0F1F17;
   --theme-card: #182A20;
   --theme-border: #35493D;
@@ -47,6 +52,8 @@ html[data-theme="forest"] {
 }
 
 html[data-theme="plum"] {
+  --theme-primary-ink: #FF8A93;
+  --theme-tint: #312025;
   --theme-bg: #1C1326;
   --theme-card: #291F35;
   --theme-border: #493951;
@@ -61,7 +68,8 @@ html[data-theme="plum"] {
 }
 
 html[data-theme="light"] {
-  --theme-primary-ink: #FF7E87;
+  --theme-primary-ink: #961B29;
+  --theme-tint: #F8E9EB;
   --theme-bg: #F5F5F7;
   --theme-card: #FFFFFF;
   --theme-border: #D9D6DF;
