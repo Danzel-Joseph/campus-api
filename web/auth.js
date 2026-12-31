@@ -12,6 +12,8 @@ const passwordEl = document.getElementById('password');
 const eyeBtn = document.getElementById('toggle-password');
 const forgotEl = document.getElementById('forgot');
 const rememberEl = document.getElementById('remember');
+const googleBtn = document.getElementById('google-btn');
+const GOOGLE_ROLE_KEY = 'cm_google_role';
 
 let isSignUp = false;
 
@@ -23,6 +25,7 @@ function showMessage(text, isError) {
 function fail(text) {
   showMessage(text, true);
   submitBtn.disabled = false;
+  if (googleBtn) googleBtn.disabled = false;
 }
 
 function setMode(signUp) {
@@ -108,11 +111,86 @@ function applyRememberPreference() {
   }
 }
 
+/* Save the sign-up role choice made before leaving for Google, so it can be
+   applied to the new profile when the visitor returns. Only seller/rider
+   requests are stored; buyers need nothing extra. */
+async function applyGoogleRoleIntent(user) {
+  let wanted = null;
+  try {
+    wanted = sessionStorage.getItem(GOOGLE_ROLE_KEY);
+    sessionStorage.removeItem(GOOGLE_ROLE_KEY);
+  } catch { /* storage may be unavailable */ }
+  if (wanted !== 'seller' && wanted !== 'rider') return;
+
+  const { data: profile } = await sb.from('profiles')
+    .select('role, requested_role')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  function roleRequestFailed() {
+    try {
+      sessionStorage.setItem('cm_auth_toast', 'Signed in with Google, but your role request could not be saved.');
+    } catch { /* storage may be unavailable */ }
+  }
+
+  if (!profile) {
+    /* The database trigger normally creates the profile first; this insert is
+       only a safety net and tolerates the trigger winning the race. */
+    const meta = user.user_metadata || {};
+    const name = String(meta.name || meta.full_name || (user.email || '').split('@')[0] || 'Campus User').trim() || 'Campus User';
+    const { error } = await sb.from('profiles').insert({
+      id: user.id,
+      name: name.slice(0, 80),
+      role: 'buyer',
+      requested_role: wanted
+    });
+    if (error && error.code !== '23505') roleRequestFailed();
+    return;
+  }
+
+  if (profile.role === 'buyer' && !profile.requested_role) {
+    const { error } = await sb.from('profiles')
+      .update({ requested_role: wanted })
+      .eq('id', user.id);
+    if (error) roleRequestFailed();
+  }
+}
+
+if (googleBtn) {
+  googleBtn.addEventListener('click', async () => {
+    applyRememberPreference();
+    try {
+      const wanted = isSignUp ? document.getElementById('role').value : 'buyer';
+      if (wanted === 'seller' || wanted === 'rider') {
+        sessionStorage.setItem(GOOGLE_ROLE_KEY, wanted);
+      } else {
+        sessionStorage.removeItem(GOOGLE_ROLE_KEY);
+      }
+    } catch { /* storage may be unavailable */ }
+
+    googleBtn.disabled = true;
+    submitBtn.disabled = true;
+    showMessage('Redirecting to Google...', false);
+
+    const redirectTo = window.location.origin + window.location.pathname;
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo, queryParams: { prompt: 'select_account' } }
+    });
+    if (error) {
+      googleBtn.disabled = false;
+      submitBtn.disabled = false;
+      showMessage('Google sign-in failed: ' + error.message, true);
+    }
+  });
+}
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = document.getElementById('email').value.trim();
   const password = passwordEl.value;
   submitBtn.disabled = true;
+  if (googleBtn) googleBtn.disabled = true;
   showMessage('Please wait...', false);
   applyRememberPreference();
 
@@ -131,6 +209,7 @@ form.addEventListener('submit', async (e) => {
     if (!data.session) {
       showMessage('Check your email to confirm your account, then log in.', false);
       submitBtn.disabled = false;
+      if (googleBtn) googleBtn.disabled = false;
       return;
     }
 
@@ -174,9 +253,28 @@ if (yearEl) yearEl.textContent = new Date().getFullYear();
 // Allow "Create account" links to open the signup form directly.
 if (new URLSearchParams(window.location.search).get('mode') === 'signup') setMode(true);
 
+// Google sign-in can return here with an error (for example, if it was cancelled).
+(function showOAuthError() {
+  const fromSearch = new URLSearchParams(window.location.search);
+  const fromHash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const code = fromSearch.get('error') || fromHash.get('error');
+  if (!code) return;
+  const detail = (fromSearch.get('error_description') || fromHash.get('error_description') || '').replace(/\+/g, ' ').trim();
+  try { sessionStorage.removeItem(GOOGLE_ROLE_KEY); } catch { /* storage may be unavailable */ }
+  showMessage(
+    code === 'access_denied'
+      ? 'Google sign-in was cancelled. Try again, or log in with your email.'
+      : 'Google sign-in failed' + (detail ? ': ' + detail : '. Please try again.'),
+    true
+  );
+  const mode = new URLSearchParams(window.location.search).get('mode');
+  window.history.replaceState({}, '', window.location.pathname + (mode === 'signup' ? '?mode=signup' : ''));
+})();
+
 // Already logged in? Skip this page (using the one shared auth check).
 window.marketSession.then(async ({ user }) => {
   if (user && !submitBtn.disabled) {
-    window.location.href = await landingPage(user.id);
+    await applyGoogleRoleIntent(user);
+    await afterLogin(user.id);
   }
 });
