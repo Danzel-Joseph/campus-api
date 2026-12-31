@@ -2,6 +2,7 @@ const ordersEl = document.getElementById('orders-list');
 const messageEl = document.getElementById('message');
 
 let sellerId = null;
+let sellerCanSelfDeliver = false;
 
 function say(text, isError) {
   messageEl.textContent = text;
@@ -50,34 +51,148 @@ async function decide(order, status, acceptBtn, rejectBtn) {
   await loadOrders(sellerId);
 }
 
+const ORDER_BOX_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5V8z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>';
+
+/* Delivery choice on an accepted order. "Deliver it myself" uses the existing
+   self_deliver RPC, so the order then works exactly like a rider delivery:
+   the seller marks it picked up and confirms the buyer's 4-digit code on the
+   Deliveries page. "Use a rider" leaves the order available for riders, who
+   claim it with claim_order (which records delivery_method = 'rider'). */
+async function chooseDelivery(order, method, selfRadio, riderRadio) {
+  if (method === 'rider') {
+    say('A rider will deliver this order. It stays available for riders in Deliveries.', false);
+    return;
+  }
+
+  if (!sellerCanSelfDeliver) {
+    riderRadio.checked = true;
+    selfRadio.checked = false;
+    say('Self-delivery is turned off in Settings. Turn it on in Settings, then choose "Deliver it myself".', true);
+    return;
+  }
+
+  selfRadio.disabled = true;
+  riderRadio.disabled = true;
+  say('Saving your delivery choice...', false);
+
+  const { data, error } = await sb.rpc('self_deliver', { p_order_id: order.id });
+
+  if (error) {
+    say(/turned off/i.test(error.message)
+      ? 'Self-delivery is turned off in Settings. Turn it on in Settings, then choose "Deliver it myself".'
+      : 'Could not choose delivery: ' + error.message, true);
+    await loadOrders(sellerId);
+    return;
+  }
+
+  if (!data) {
+    say('A rider has already taken this order.', true);
+    await loadOrders(sellerId);
+    return;
+  }
+
+  say('You chose to deliver this order yourself. Find it under Deliveries.', false);
+  await loadOrders(sellerId);
+}
+
+function deliveryChoice(order) {
+  const wrap = document.createElement('section');
+  wrap.className = 'delivery-choice';
+
+  const heading = document.createElement('h3');
+  heading.textContent = 'Delivery method';
+  const sub = document.createElement('p');
+  sub.className = 'delivery-choice-sub';
+  sub.textContent = 'Choose how this order will reach the buyer.';
+  wrap.append(heading, sub);
+
+  const claimed = Boolean(order.rider_id);
+  const selfChosen = order.delivery_method === 'self' || (sellerId && order.rider_id === sellerId);
+
+  function option(value, titleText, subText, checked) {
+    const label = document.createElement('label');
+    label.className = 'delivery-option';
+
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'delivery-choice-' + order.id;
+    radio.value = value;
+    radio.checked = checked;
+    radio.disabled = claimed;
+    radio.setAttribute('aria-label', titleText);
+
+    const circle = document.createElement('span');
+    circle.className = 'delivery-radio';
+    circle.setAttribute('aria-hidden', 'true');
+
+    const texts = document.createElement('span');
+    texts.className = 'delivery-option-texts';
+    const strong = document.createElement('strong');
+    strong.textContent = titleText;
+    const small = document.createElement('small');
+    small.textContent = subText;
+    texts.append(strong, small);
+
+    label.append(radio, circle, texts);
+    return { label, radio };
+  }
+
+  const self = option('self', 'Deliver it myself', 'You deliver this order.', selfChosen);
+  const rider = option('rider', 'Use a rider', 'A rider delivers this order.', !selfChosen);
+
+  self.radio.addEventListener('change', () => {
+    if (self.radio.checked) chooseDelivery(order, 'self', self.radio, rider.radio);
+  });
+  rider.radio.addEventListener('change', () => {
+    if (rider.radio.checked) chooseDelivery(order, 'rider', self.radio, rider.radio);
+  });
+
+  const options = document.createElement('div');
+  options.className = 'delivery-options';
+  options.append(self.label, rider.label);
+  wrap.append(options);
+  return wrap;
+}
+
 function buildCard(order) {
   const card = document.createElement('div');
-  card.className = 'card order-card';
-
-  const title = document.createElement('div');
-  title.className = 'price';
-  title.textContent = order.listings ? order.listings.title : 'Listing no longer available';
+  card.className = 'card order-card seller-order-card';
 
   const unitPrice = Number(order.unit_price_ghs || 0);
   const total = unitPrice * Number(order.quantity || 0);
   const buyer = order.profiles ? order.profiles.name : 'Unknown buyer';
 
-  const details = document.createElement('div');
-  details.className = 'muted';
-  details.textContent =
-    'Buyer: ' + buyer +
-    ' · Quantity: ' + order.quantity +
-    ' · Unit price: ' + money(unitPrice);
+  const head = document.createElement('div');
+  head.className = 'seller-order-head';
 
-  const totalEl = document.createElement('div');
-  totalEl.className = 'order-total';
-  totalEl.textContent = 'Total: ' + money(total);
+  const iconBox = document.createElement('span');
+  iconBox.className = 'seller-order-icon';
+  iconBox.innerHTML = ORDER_BOX_ICON;
+
+  const titles = document.createElement('div');
+  titles.className = 'seller-order-titles';
+  const title = document.createElement('div');
+  title.className = 'seller-order-title';
+  title.textContent = order.listings ? order.listings.title : 'Listing no longer available';
+  const subtitle = document.createElement('div');
+  subtitle.className = 'seller-order-subtitle muted';
+  subtitle.textContent = order.quantity + (order.quantity === 1 ? ' item' : ' items') + ' \u00B7 ' + money(total);
+  titles.append(title, subtitle);
 
   const status = document.createElement('span');
   status.className = 'status status-' + order.status;
   status.textContent = order.status.replace('_', ' ');
 
-  card.append(title, details, totalEl);
+  head.append(iconBox, titles, status);
+  card.append(head);
+
+  const details = document.createElement('div');
+  details.className = 'seller-order-details muted';
+  details.textContent =
+    'Buyer: ' + buyer +
+    ' \u00B7 Unit price: ' + money(unitPrice) +
+    ' \u00B7 Total: ' + money(total);
+  card.append(details);
 
   if (order.delivery_address) {
     const where = document.createElement('div');
@@ -94,16 +209,8 @@ function buildCard(order) {
     card.append(who);
   }
 
-  card.append(status);
-
-  if (order.status === 'accepted' && !order.rider_id && order.delivery_address) {
-    const hint = document.createElement('p');
-    hint.className = 'muted';
-    const link = document.createElement('a');
-    link.href = 'seller-deliveries.html';
-    link.textContent = 'Deliver it yourself';
-    hint.append('Waiting for a rider, or ', link, '.');
-    card.append(hint);
+  if (order.status === 'accepted' && order.delivery_address) {
+    card.append(deliveryChoice(order));
   }
 
   if (order.status === 'placed') {
@@ -165,6 +272,8 @@ async function init() {
   }
 
   sellerId = session.user.id;
+  const settings = session.profile.user_settings;
+  sellerCanSelfDeliver = Boolean(settings && settings.self_delivery);
   say('', false);
   await loadOrders(sellerId);
 }
