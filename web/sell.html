@@ -10,36 +10,159 @@
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="sell-wide">
   <header id="site-header" class="site-header"></header>
 
-  <h1>Sell an item</h1>
-  <form id="sell-form" hidden>
-    <input id="title" placeholder="Item name (e.g. Jollof and chicken)" required maxlength="80" autocomplete="off">
-    <select id="category" aria-label="Category" required>
-      <option value="Food">Food</option>
-      <option value="Drinks">Drinks</option>
-      <option value="Books">Books</option>
-      <option value="Electronics">Electronics</option>
-      <option value="Fashion">Fashion</option>
-      <option value="Services">Services</option>
-      <option value="Other" selected>Other</option>
-    </select>
-    <input id="price" type="number" placeholder="Price in GHS" min="0.01" step="0.01" required>
-    <input id="stock" type="number" placeholder="How many do you have?" min="1" step="1" required>
-    <p class="muted">Photo (optional, JPG, PNG or WebP, under 2 MB)</p>
-    <input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
-    <div class="safety-notice" role="note">
-      <p><strong>Safety rule:</strong> Listings must be goods or services only &mdash; never people.</p>
-      <label class="safety-confirm" for="safety-confirm">
-        <input id="safety-confirm" type="checkbox" required>
-        <span>I confirm this listing is for goods or services, never a person.</span>
-      </label>
+  <main class="sell-main">
+    <div id="sell-heading" class="sell-heading">
+      <p class="sell-eyebrow">Seller workspace</p>
+      <h1>Sell an item</h1>
+      <p class="sell-subtitle">Create a listing for your campus.</p>
     </div>
-    <button id="post-btn" type="submit">Post item</button>
-  </form>
 
-  <p id="message" class="muted">Checking your account...</p>
+    <p id="message" class="muted sell-message">Checking your account...</p>
+
+    <div id="sell-layout" class="sell-layout" hidden>
+      <form id="sell-form" class="sell-card" novalidate>
+        <section class="sell-section" aria-labelledby="photo-title">
+          <h2 id="photo-title" class="sell-section-title">Photo <span class="sell-optional">Optional</span></h2>
+
+          <div id="photo-dropzone" class="photo-dropzone" tabindex="0" role="button" aria-label="Choose a photo. JPG, PNG or WebP, under 2 MB.">
+            <span id="photo-empty" class="photo-state">
+              <span class="photo-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+              </span>
+              <span class="photo-texts">
+                <strong><span class="drop-title-wide">Drag and drop a photo</span><span class="drop-title-narrow">Choose a photo</span></strong>
+                <small><span class="drop-sub-wide">or choose a file from your device</span><span class="drop-sub-narrow">Choose from your device</span></small>
+              </span>
+            </span>
+
+            <span id="photo-uploading" class="photo-state" hidden>
+              <span class="photo-icon" aria-hidden="true"><span class="photo-spinner"></span></span>
+              <span class="photo-texts">
+                <strong>Uploading photo...</strong>
+                <small id="photo-uploading-detail">0%</small>
+              </span>
+            </span>
+
+            <span id="photo-ready" class="photo-state" hidden>
+              <img id="photo-thumb" class="photo-thumb" alt="">
+              <span class="photo-texts">
+                <strong id="photo-ready-name">photo.jpg</strong>
+                <small>Ready to publish</small>
+              </span>
+            </span>
+
+            <span id="photo-action-btn" class="photo-browse" aria-hidden="true">Browse files</span>
+          </div>
+
+          <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          <p class="photo-hint">JPG, PNG or WebP &middot; under 2 MB.</p>
+          <div id="photo-progress" class="photo-progress" hidden><span id="photo-progress-fill"></span></div>
+
+          <div id="photo-error" class="photo-error" hidden role="alert">
+            <p class="photo-error-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+              <span id="photo-error-text">Photo is over 2 MB.</span>
+            </p>
+            <p id="photo-error-sub" class="photo-error-sub">Choose a smaller JPG, PNG or WebP.</p>
+          </div>
+        </section>
+
+        <section class="sell-section" aria-labelledby="details-title">
+          <h2 id="details-title" class="sell-section-title">Item details</h2>
+          <div class="sell-grid-2 sell-grid-details">
+            <div class="sell-field">
+              <label for="title">Item name</label>
+              <input id="title" placeholder="e.g. Jollof and chicken" maxlength="80" autocomplete="off">
+              <p id="title-error" class="field-error" hidden></p>
+            </div>
+            <div class="sell-field">
+              <label for="category">Category</label>
+              <select id="category" aria-label="Category">
+                <option value="Food">Food</option>
+                <option value="Drinks">Drinks</option>
+                <option value="Books">Books</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Fashion">Fashion</option>
+                <option value="Services">Services</option>
+                <option value="Other" selected>Other</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <section class="sell-section" aria-labelledby="price-stock-title">
+          <h2 id="price-stock-title" class="sell-section-title">Price and stock</h2>
+          <div class="sell-grid-2">
+            <div class="sell-field">
+              <label for="price">Price</label>
+              <div class="price-input">
+                <span class="price-prefix" aria-hidden="true">GHS</span>
+                <input id="price" type="number" inputmode="decimal" placeholder="0.00" min="0.01" step="0.01">
+              </div>
+              <p id="price-error" class="field-error" hidden></p>
+            </div>
+            <div class="sell-field">
+              <label for="stock">Stock quantity</label>
+              <input id="stock" type="number" inputmode="numeric" placeholder="How many do you have?" min="1" step="1">
+              <p id="stock-error" class="field-error" hidden></p>
+            </div>
+          </div>
+        </section>
+
+        <div class="safety-notice sell-safety">
+          <p class="safety-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 19 6v5.5c0 4.6-3.2 7.8-7 9.5-3.8-1.7-7-4.9-7-9.5V6l7-3z"/><path d="m9 12 2 2 4-4"/></svg>
+            <strong>Goods or services only. Never people.</strong>
+          </p>
+          <label class="safety-confirm" for="safety-confirm">
+            <input id="safety-confirm" type="checkbox">
+            <span>I confirm this listing is for goods or services.</span>
+          </label>
+          <p id="safety-error" class="field-error" hidden></p>
+        </div>
+
+        <button id="post-btn" type="submit" class="sell-publish">Publish listing</button>
+      </form>
+
+      <aside class="sell-card sell-preview" aria-label="Listing preview">
+        <div class="sell-preview-head">
+          <h2>Listing preview</h2>
+          <span class="live-pill">Live</span>
+        </div>
+        <p class="sell-preview-sub">See how your item will look in the marketplace.</p>
+        <article class="preview-card">
+          <div id="preview-photo" class="preview-photo"><span id="preview-initial">?</span></div>
+          <div class="preview-body">
+            <div id="preview-price" class="preview-price">GHS 0.00</div>
+            <div id="preview-title" class="preview-title">Item name</div>
+            <div id="preview-meta" class="preview-meta">Other &middot; You</div>
+            <span class="pod preview-pod">Pay on delivery</span>
+            <div class="preview-actions">
+              <span class="preview-btn preview-btn-outline">Add to cart</span>
+              <span class="preview-btn preview-btn-solid">Order</span>
+            </div>
+            <span class="preview-report">Report listing</span>
+          </div>
+        </article>
+      </aside>
+    </div>
+
+    <section id="published-card" class="sell-card published-card" tabindex="-1" hidden>
+      <span class="published-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      </span>
+      <h2>Listing published</h2>
+      <p id="published-text" class="published-text"></p>
+      <div class="published-summary">
+        <strong id="published-price">GHS 0.00</strong>
+        <span id="published-stock">0 in stock</span>
+      </div>
+      <a class="sell-back-btn" href="sell.html">Back to Sell</a>
+    </section>
+  </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase.js"></script>
