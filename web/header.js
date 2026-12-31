@@ -58,6 +58,94 @@
   document.body.append(bottomNav);
   document.body.classList.add('has-bottom-nav');
 
+  /* ---------- Seller "More" bottom sheet (phone) ---------- */
+
+  const moreBackdrop = document.createElement('div');
+  moreBackdrop.className = 'more-backdrop';
+  moreBackdrop.hidden = true;
+
+  const moreSheet = document.createElement('section');
+  moreSheet.id = 'more-sheet';
+  moreSheet.className = 'more-sheet';
+  moreSheet.setAttribute('role', 'dialog');
+  moreSheet.setAttribute('aria-modal', 'true');
+  moreSheet.setAttribute('aria-label', 'More');
+  moreSheet.hidden = true;
+
+  function moreRow(href, iconName, title, sub) {
+    const a = document.createElement('a');
+    a.className = 'more-item';
+    a.href = href;
+    const text = document.createElement('span');
+    text.className = 'more-item-text';
+    const strong = document.createElement('strong');
+    strong.textContent = title;
+    const span = document.createElement('span');
+    span.textContent = sub;
+    text.append(strong, span);
+    const chevron = document.createElement('span');
+    chevron.className = 'more-chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+    a.append(text, chevron);
+    a.dataset.moreIcon = iconName;
+    return a;
+  }
+
+  const moreHandle = document.createElement('span');
+  moreHandle.className = 'more-handle';
+  moreHandle.setAttribute('aria-hidden', 'true');
+
+  const moreHead = document.createElement('div');
+  moreHead.className = 'more-head';
+  const moreTitle = document.createElement('h2');
+  moreTitle.textContent = 'More';
+  const moreCloseBtn = document.createElement('button');
+  moreCloseBtn.type = 'button';
+  moreCloseBtn.className = 'more-close';
+  moreCloseBtn.setAttribute('aria-label', 'Close more menu');
+  moreHead.append(moreTitle, moreCloseBtn);
+
+  const moreListings = moreRow('my-listings.html', 'list', 'My listings', 'Manage the items you sell');
+  const moreDeliveries = moreRow('seller-deliveries.html', 'delivery', 'Deliveries', 'See your delivery activity');
+  moreSheet.append(moreHandle, moreHead, moreListings, moreDeliveries);
+  document.body.append(moreBackdrop, moreSheet);
+
+  let moreOpen = false;
+  let lastMoreBtn = null;
+
+  function setMoreOpen(open, returnFocus) {
+    if (open && window.matchMedia('(min-width: 701px)').matches) return;
+    if (open === moreOpen) {
+      const btn = document.getElementById('more-nav-btn');
+      if (btn) btn.setAttribute('aria-expanded', String(open));
+      return;
+    }
+    moreOpen = open;
+    moreBackdrop.hidden = !open;
+    moreSheet.hidden = !open;
+    document.body.classList.toggle('more-open', open);
+    const btn = document.getElementById('more-nav-btn');
+    if (btn) btn.setAttribute('aria-expanded', String(open));
+    if (open) {
+      lastMoreBtn = btn;
+      moreCloseBtn.focus();
+    } else if (returnFocus && lastMoreBtn) {
+      lastMoreBtn.focus();
+    }
+  }
+
+  moreCloseBtn.addEventListener('click', () => setMoreOpen(false, true));
+  moreBackdrop.addEventListener('click', () => setMoreOpen(false, true));
+  moreSheet.addEventListener('click', (e) => {
+    if (e.target.closest('a.more-item')) setMoreOpen(false, false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && moreOpen) {
+      e.preventDefault();
+      setMoreOpen(false, true);
+    }
+  });
+
   /* ---------- Cart badge ---------- */
 
   function updateCartBadge() {
@@ -265,7 +353,11 @@
     clock: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18', 'M12 7v5l3 2'],
     shield: ['M12 3 19 6v5.5c0 4.6-3.2 7.8-7 9.5-3.8-1.7-7-4.9-7-9.5V6l7-3z', 'm9 12 2 2 4-4'],
     profile: ['M20 21a8 8 0 0 0-16 0', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8'],
-    categories: ['M4 5h16', 'M4 12h16', 'M4 19h16']
+    categories: ['M4 5h16', 'M4 12h16', 'M4 19h16'],
+    grid: ['M4 4h6v6H4z', 'M14 4h6v6h-6z', 'M4 14h6v6H4z', 'M14 14h6v6h-6z'],
+    list: ['M9 6h11', 'M9 12h11', 'M9 18h11', 'M4.5 6h.01', 'M4.5 12h.01', 'M4.5 18h.01'],
+    close: ['M18 6 6 18', 'm6 6 12 12'],
+    'chevron-right': ['m9 6 6 6-6 6']
   };
 
   function icon(name) {
@@ -279,6 +371,18 @@
     svg.setAttribute('stroke-linecap', 'round');
     svg.setAttribute('stroke-linejoin', 'round');
     svg.setAttribute('aria-hidden', 'true');
+    if (name === 'more') {
+      for (const cx of [5, 12, 19]) {
+        const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        dot.setAttribute('cx', String(cx));
+        dot.setAttribute('cy', '12');
+        dot.setAttribute('r', '1.7');
+        dot.setAttribute('fill', 'currentColor');
+        dot.setAttribute('stroke', 'none');
+        svg.append(dot);
+      }
+      return svg;
+    }
     for (const d of ICONS[name] || []) {
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       path.setAttribute('d', d);
@@ -287,21 +391,15 @@
     return svg;
   }
 
-  function addNavLink(href, text, iconName, shortText) {
-    const link = document.createElement('a');
-    link.href = href;
-    link.textContent = text;
-    if (href === currentPage) link.setAttribute('aria-current', 'page');
-    nav.append(link);
-
-    const tab = document.createElement('a');
-    tab.href = href;
-    if (href === currentPage) tab.setAttribute('aria-current', 'page');
-    const label = document.createElement('span');
-    label.textContent = shortText || text;
-    tab.append(icon(iconName), label);
-    bottomNav.append(tab);
-  }
+  /* Sheet icons can only be built once ICONS exists. */
+  moreSheet.querySelectorAll('a.more-item').forEach((row) => {
+    const lead = icon(row.dataset.moreIcon);
+    lead.classList.add('more-item-icon');
+    const chev = row.querySelector('.more-chevron');
+    chev.append(icon('chevron-right'));
+    row.insertBefore(lead, row.firstChild);
+  });
+  moreCloseBtn.append(icon('close'));
 
   function addBottomOnly(href, text, iconName, active) {
     const tab = document.createElement('a');
@@ -319,8 +417,21 @@
       ? profile.requested_role
       : null;
 
+    if (role !== 'seller' && moreOpen) setMoreOpen(false, false);
+
     nav.textContent = '';
     bottomNav.textContent = '';
+
+    function deskLink(href, text) {
+      const a = document.createElement('a');
+      a.href = href;
+      a.textContent = text;
+      if (href === currentPage) a.setAttribute('aria-current', 'page');
+      nav.append(a);
+    }
+
+    /* Laptop: Home, Categories, then the role items, in "Navigation by role" order. */
+    deskLink('index.html', 'Home');
 
     const catTrigger = document.createElement('button');
     catTrigger.id = 'cat-menu-btn';
@@ -330,25 +441,29 @@
     catTrigger.setAttribute('aria-haspopup', 'true');
     catTrigger.setAttribute('aria-expanded', 'false');
     catTrigger.setAttribute('aria-controls', 'mega-menu');
-    catTrigger.append(icon('categories'));
+    catTrigger.append(icon('grid'));
     const catTriggerText = document.createElement('span');
-    catTriggerText.textContent = 'All categories';
+    catTriggerText.textContent = 'Categories';
     catTrigger.append(catTriggerText);
     nav.append(catTrigger);
 
-    addNavLink('index.html', 'Market', 'market', 'Market');
-    if (role === 'buyer') addNavLink('my-orders.html', 'My orders', 'orders', 'Orders');
-    if (pending) addNavLink('pending.html', 'Approval', 'clock', 'Approval');
     if (role === 'seller') {
-      addNavLink('sell.html', 'Sell an item', 'sell', 'Sell');
-      addNavLink('my-listings.html', 'My items', 'items', 'Items');
-      addNavLink('seller-orders.html', 'Orders', 'inbox', 'Orders');
-      addNavLink('seller-deliveries.html', 'Deliveries', 'delivery', 'Delivery');
+      deskLink('sell.html', 'Sell');
+      deskLink('my-listings.html', 'My listings');
+      deskLink('seller-orders.html', 'My orders');
+      deskLink('seller-deliveries.html', 'Deliveries');
+    } else if (role === 'buyer') {
+      deskLink('my-orders.html', 'My orders');
+    } else if (role === 'rider') {
+      deskLink('rider.html', 'Deliveries');
     }
-    if (role === 'rider') addNavLink('rider.html', 'Deliveries', 'delivery', 'Delivery');
-    if (role === 'admin') addNavLink('admin.html', 'Admin', 'shield', 'Admin');
+    if (pending) deskLink('pending.html', 'Approval');
+    if (role === 'admin') deskLink('admin.html', 'Admin');
 
-    bottomNav.textContent = '';
+    /* Phone bottom bar: Home, Categories, then role tabs. Sellers keep
+       My listings and Deliveries one tap away in the More sheet. */
+    addBottomOnly('index.html', 'Home', 'market', currentPage === 'index.html');
+
     const catTab = document.createElement('button');
     catTab.type = 'button';
     catTab.className = 'bottom-nav-btn';
@@ -357,31 +472,38 @@
     catTab.setAttribute('aria-expanded', 'false');
     const catLabel = document.createElement('span');
     catLabel.textContent = 'Categories';
-    catTab.append(icon('categories'), catLabel);
+    catTab.append(icon('grid'), catLabel);
     bottomNav.append(catTab);
 
-    addBottomOnly('index.html', 'Market', 'market', currentPage === 'index.html');
-    const sellHref = (role === 'seller') ? 'sell.html' : 'login.html';
-    addBottomOnly(sellHref, 'Sell', 'sell', currentPage === 'sell.html');
-    const ordersHref = user ? (role === 'seller' ? 'seller-orders.html' : 'my-orders.html') : 'login.html';
-    const ordersActive = currentPage === 'my-orders.html' || currentPage === 'seller-orders.html';
-    addBottomOnly(ordersHref, 'Orders', 'orders', ordersActive);
-    const profileHref = user ? (role === 'seller' ? 'my-listings.html' : 'settings.html') : 'login.html';
-    const profileActive = !user ? currentPage === 'login.html'
-      : (role === 'seller' ? currentPage === 'my-listings.html' : currentPage === 'settings.html');
-    addBottomOnly(profileHref, 'Profile', 'profile', profileActive);
+    if (role === 'buyer') {
+      addBottomOnly('my-orders.html', 'My orders', 'orders', currentPage === 'my-orders.html');
+    } else if (role === 'seller') {
+      addBottomOnly('sell.html', 'Sell', 'sell', currentPage === 'sell.html');
+      addBottomOnly('seller-orders.html', 'My orders', 'orders', currentPage === 'seller-orders.html');
+      const moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.id = 'more-nav-btn';
+      moreBtn.className = 'bottom-nav-btn';
+      moreBtn.setAttribute('aria-haspopup', 'dialog');
+      moreBtn.setAttribute('aria-expanded', String(moreOpen));
+      moreBtn.setAttribute('aria-controls', 'more-sheet');
+      if (currentPage === 'my-listings.html' || currentPage === 'seller-deliveries.html') {
+        moreBtn.setAttribute('aria-current', 'page');
+      }
+      const moreIco = icon('more');
+      moreIco.classList.add('more-tab-icon');
+      const moreLabel = document.createElement('span');
+      moreLabel.textContent = 'More';
+      moreBtn.append(moreIco, moreLabel);
+      moreBtn.addEventListener('click', () => setMoreOpen(!moreOpen, false));
+      bottomNav.append(moreBtn);
+    } else if (role === 'rider') {
+      addBottomOnly('rider.html', 'Deliveries', 'delivery', currentPage === 'rider.html');
+    } else if (role === 'admin') {
+      addBottomOnly('admin.html', 'Admin', 'shield', currentPage === 'admin.html');
+    }
 
     userBar.textContent = '';
-    if (!user) {
-      const loginBtn = document.createElement('button');
-      loginBtn.type = 'button';
-      loginBtn.className = 'header-login-btn';
-      loginBtn.textContent = 'Log in';
-      loginBtn.addEventListener('click', () => {
-        window.location.href = 'login.html';
-      });
-      userBar.append(loginBtn);
-    }
 
     currentSession = { user, profile };
     renderAccountIcon(user, profile);
