@@ -409,7 +409,7 @@ function showNoResults(query) {
   icon.setAttribute('aria-hidden', 'true');
   icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
   const heading = document.createElement('h3');
-  heading.textContent = 'No results';
+  heading.textContent = 'No listings found';
   const message = document.createElement('p');
   message.textContent = query
     ? 'No items match your search. Try a wider price range or clear your filters.'
@@ -484,7 +484,8 @@ async function loadListings() {
 
   if (error || !data) {
     countEl.textContent = '';
-    showMessageState('Could not load items. Check your connection and try again.', 'Try again', loadListings);
+    showMessageState(`Couldn't load listings
+Try again in a moment.`, 'Try again', loadListings);
     return;
   }
 
@@ -495,7 +496,8 @@ async function loadListings() {
     if (filtered) {
       showNoResults(query);
     } else {
-      showMessageState('No items are listed yet. Check back soon.', null, null);
+      showMessageState(`No listings found
+Try a different search or category.`, null, null);
     }
     return;
   }

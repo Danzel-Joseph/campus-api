@@ -313,7 +313,7 @@ function buildProduct(item, ctx) {
 
   if (item.stock <= 0) {
     const soldOut = document.createElement('div');
-    soldOut.className = 'muted product-meta';
+    soldOut.className = 'muted product-meta sold-out';
     soldOut.textContent = 'Sold out';
     action.append(soldOut);
     body.append(action);
